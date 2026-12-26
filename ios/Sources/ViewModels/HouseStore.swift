@@ -54,18 +54,15 @@ final class HouseStore {
         if let activeId = vault.activeAccountId,
            let account = vault.accounts.first(where: { $0.id == activeId }) {
             currentUser = UserProfile(id: account.id, name: account.name, email: account.email)
-            lists = vault.lists
-            if selectedListId == nil || !lists.contains(where: { $0.id == selectedListId }) {
-                selectedListId = lists.first?.id
-            }
-            await refreshAll()
-            await syncWithCloud()
         } else {
-            currentUser = nil
-            lists = []
-            selectedListId = nil
-            summary = nil
+            currentUser = UserProfile(id: 1, name: "Hogar", email: "local")
         }
+        lists = vault.lists
+        if selectedListId == nil || !lists.contains(where: { $0.id == selectedListId }) {
+            selectedListId = lists.first?.id
+        }
+        await refreshAll()
+        await syncWithCloud()
     }
 
     func login(email: String, password: String) async -> Bool {
@@ -134,10 +131,10 @@ final class HouseStore {
 
     func deleteAccount() async -> Bool {
         vault = await LocalHogariaVault.shared.reset()
-        currentUser = nil
-        lists = []
-        selectedListId = nil
-        summary = nil
+        currentUser = UserProfile(id: 1, name: "Hogar", email: "local")
+        lists = vault.lists
+        selectedListId = lists.first?.id
+        await refreshAll()
         return true
     }
 

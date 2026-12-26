@@ -37,15 +37,9 @@ struct SettingsView: View {
                     }
                 }
 
-                Section("Cuenta Local") {
-                    if let user = store.currentUser {
-                        LabeledContent("Usuario", value: "\(user.name) (\(user.email))")
-                    }
-                    LabeledContent("Modo", value: "100% Local (Sin servidor)")
-                    Button("Cerrar sesión", role: .destructive) {
-                        Task { await store.logout() }
-                    }
-                    Button("Eliminar cuenta y datos", role: .destructive) {
+                Section("Datos y Almacenamiento") {
+                    LabeledContent("Modo", value: "100 % Local + iCloud")
+                    Button("Borrar todos los datos locales", role: .destructive) {
                         showingDeleteConfirm = true
                     }
                 }

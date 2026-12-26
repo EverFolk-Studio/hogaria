@@ -7,11 +7,7 @@ struct ContentView: View {
     var body: some View {
         @Bindable var bindableStore = store
 
-        Group {
-            if store.currentUser == nil {
-                AuthView()
-            } else {
-                VStack(spacing: 0) {
+        VStack(spacing: 0) {
                 HStack(spacing: 10) {
                     if !store.lists.isEmpty {
                         Picker("Lista", selection: $bindableStore.selectedListId) {
@@ -63,8 +59,6 @@ struct ContentView: View {
                     }
                 .tint(AppTheme.accent(for: store.selectedScope))
                 }
-            }
-        }
         .fontDesign(.rounded)
         .task {
             await store.restoreSession()
