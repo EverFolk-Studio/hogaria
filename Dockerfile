@@ -9,7 +9,7 @@ FROM node:24-alpine
 WORKDIR /app/backend
 ENV NODE_ENV=production
 ENV PORT=3001
-ENV DB_PATH=/app/data/casagastos.db
+ENV DB_PATH=/app/data/hogaria.db
 
 COPY backend/package*.json ./
 RUN npm ci --omit=dev --no-audit --no-fund --silent

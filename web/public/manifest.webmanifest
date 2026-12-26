@@ -1,6 +1,6 @@
 {
-  "name": "CasaGastos",
-  "short_name": "CasaGastos",
+  "name": "Hogaria",
+  "short_name": "Hogaria",
   "description": "Control compartido de gastos del hogar e invernadero",
   "start_url": "/",
   "display": "standalone",

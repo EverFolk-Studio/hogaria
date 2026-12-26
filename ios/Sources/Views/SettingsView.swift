@@ -50,6 +50,22 @@ struct SettingsView: View {
                     }
                 }
 
+                Section("iCloud (CloudKit)") {
+                    Toggle("Sincronización iCloud", isOn: $bindableStore.isCloudSyncEnabled)
+                    if store.isSyncingCloud {
+                        ProgressView("Sincronizando...")
+                    }
+                    HStack {
+                        Text(store.iCloudStatus)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    Button("Sincronizar ahora") {
+                        Task { await store.syncWithCloud() }
+                    }
+                    .disabled(store.isSyncingCloud)
+                }
+
                 Section("Información y Privacidad") {
                     if let privacyURL = URL(string: "https://everfolk-studio.github.io/casa-gastos/privacy.html") {
                         Link("Política de Privacidad", destination: privacyURL)

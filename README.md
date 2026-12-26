@@ -3,8 +3,8 @@
 </div>
 
 <div align="center">
-  <img src="./docs/icon.png" alt="CasaGastos Logo" width="96" height="96" />
-  <h1>CasaGastos</h1>
+  <img src="./docs/icon.png" alt="Hogaria Logo" width="96" height="96" />
+  <h1>Hogaria</h1>
   <p><strong>Control compartido de gastos del hogar e invernadero para Web, PWA e iOS</strong></p>
 
   <p>
@@ -23,9 +23,9 @@
 
 ---
 
-## Qué es CasaGastos
+## Qué es Hogaria
 
-**CasaGastos** es una aplicación autoalojada (*self-hosted*) diseñada para gestionar la economía doméstica y proyectos paralelos (como un invernadero o segunda residencia) desde un mismo lugar, manteniendo **sincronizados en tiempo real** el navegador, la PWA móvil y la app nativa de iOS.
+**Hogaria** es una aplicación autoalojada (*self-hosted*) diseñada para gestionar la economía doméstica y proyectos paralelos (como un invernadero o segunda residencia) desde un mismo lugar, manteniendo **sincronizados en tiempo real** el navegador, la PWA móvil y la app nativa de iOS.
 
 ## Características
 
@@ -67,7 +67,7 @@ docker run -d \
   --name casa-gastos \
   -p 3001:3001 \
   -e PORT=3001 \
-  -e DB_PATH=/app/data/casagastos.db \
+  -e DB_PATH=/app/data/hogaria.db \
   -e CORS_ORIGIN=http://localhost:3001 \
   -v $(pwd)/data:/app/data \
   casa-gastos:latest
@@ -93,7 +93,7 @@ npm run dev
 cd ios
 cp Config.example.xcconfig Config/Local.xcconfig
 xcodegen generate
-open CasaGastos.xcodeproj
+open Hogaria.xcodeproj
 ```
 En la pantalla de acceso o Ajustes de la app iOS, configura la URL de tu servidor (por defecto `http://localhost:3001`).
 
@@ -101,4 +101,4 @@ En la pantalla de acceso o Ajustes de la app iOS, configura la URL de tu servido
 
 ## Privacidad y Licencia
 
-CasaGastos funciona 100 % bajo tu control sin telemetría ni rastreadores de terceros. Consulta la [Política de Privacidad](https://everfolk-studio.github.io/casa-gastos/privacy.html).
+Hogaria funciona 100 % bajo tu control sin telemetría ni rastreadores de terceros. Consulta la [Política de Privacidad](https://everfolk-studio.github.io/casa-gastos/privacy.html).

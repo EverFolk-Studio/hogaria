@@ -1,4 +1,4 @@
-# BUILD_PLAN — CasaGastos
+# BUILD_PLAN — Hogaria
 
 ## Estado Actual (máx. 3 líneas)
 - **Fase:** Fase 4 (MVP local completado y verificado)

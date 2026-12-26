@@ -1,4 +1,4 @@
-# SPEC.md — CasaGastos (Control de Gastos del Hogar)
+# SPEC.md — Hogaria (Control de Gastos del Hogar)
 
 ## 1. Propósito
 Aplicación compartida (Web + iOS nativa + Backend SQLite) para gestionar la economía doméstica entre 2 miembros del hogar: ingresos mensuales, gastos fijos recurrentes, seguimiento de préstamos/hipoteca con fecha fin y cálculo de capital pendiente, registro rápido de compras diarias y recordatorios de vencimientos próximos.

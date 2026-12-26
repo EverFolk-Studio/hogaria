@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct CasaGastosApp: App {
+struct HogariaApp: App {
     @State private var store = HouseStore()
 
     var body: some Scene {

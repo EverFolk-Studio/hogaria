@@ -57,9 +57,9 @@ export default function AuthView({ onAuthSuccess }) {
     <div className="min-h-screen bg-[#F2F4F8] flex items-center justify-center p-4">
       <div className="soft-card w-full max-w-md p-7 space-y-6">
         <div className="flex items-center gap-3">
-          <img src="/favicon.svg" alt="CasaGastos" className="w-11 h-11 rounded-2xl shadow-sm" />
+          <img src="/favicon.svg" alt="Hogaria" className="w-11 h-11 rounded-2xl shadow-sm" />
           <div>
-            <h1 className="text-xl font-bold text-[#0F172A]">CasaGastos</h1>
+            <h1 className="text-xl font-bold text-[#0F172A]">Hogaria</h1>
             <p className="text-xs text-[#64748B]">Control compartido de hogar e invernadero</p>
           </div>
         </div>

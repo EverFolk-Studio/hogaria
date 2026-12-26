@@ -1,4 +1,4 @@
-const CACHE_NAME = 'casagastos-shell-v1';
+const CACHE_NAME = 'hogaria-shell-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

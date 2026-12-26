@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class HouseStore {
     var serverURL: String {
-        didSet { UserDefaults.standard.set(serverURL, forKey: "casagastos_server_url") }
+        didSet { UserDefaults.standard.set(serverURL, forKey: "hogaria_server_url") }
     }
     var authToken: String {
         didSet { KeychainHelper.saveToken(authToken) }
@@ -24,7 +24,14 @@ final class HouseStore {
     var isLoading = false
     var errorMessage: String?
 
-    private var vault = LocalCasaGastosData.initial()
+    var iCloudStatus: String = "Local"
+    var isSyncingCloud = false
+
+    var isCloudSyncEnabled: Bool {
+        didSet { UserDefaults.standard.set(isCloudSyncEnabled, forKey: "hogaria_icloud_enabled") }
+    }
+
+    private var vault = LocalHogariaData.initial()
 
     var activeList: ExpenseList? {
         lists.first(where: { $0.id == selectedListId }) ?? lists.first
@@ -35,12 +42,14 @@ final class HouseStore {
     }
 
     init() {
-        self.serverURL = UserDefaults.standard.string(forKey: "casagastos_server_url") ?? ""
+        self.serverURL = UserDefaults.standard.string(forKey: "hogaria_server_url") ?? ""
         self.authToken = ""
+        self.isCloudSyncEnabled = UserDefaults.standard.object(forKey: "hogaria_icloud_enabled") as? Bool ?? true
     }
 
     func restoreSession() async {
-        vault = await LocalCasaGastosVault.shared.load()
+        vault = await LocalHogariaVault.shared.load()
+        iCloudStatus = "Local"
         invitations = []
         if let activeId = vault.activeAccountId,
            let account = vault.accounts.first(where: { $0.id == activeId }) {
@@ -50,6 +59,7 @@ final class HouseStore {
                 selectedListId = lists.first?.id
             }
             await refreshAll()
+            await syncWithCloud()
         } else {
             currentUser = nil
             lists = []
@@ -60,7 +70,7 @@ final class HouseStore {
 
     func login(email: String, password: String) async -> Bool {
         errorMessage = nil
-        vault = await LocalCasaGastosVault.shared.load()
+        vault = await LocalHogariaVault.shared.load()
         let normalized = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard let account = vault.accounts.first(where: { $0.email.lowercased() == normalized }) else {
             errorMessage = "No existe ninguna cuenta con ese email en este dispositivo."
@@ -72,7 +82,7 @@ final class HouseStore {
             return false
         }
         vault.activeAccountId = account.id
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         currentUser = UserProfile(id: account.id, name: account.name, email: account.email)
         lists = vault.lists
         selectedListId = lists.first?.id
@@ -82,7 +92,7 @@ final class HouseStore {
 
     func register(name: String, email: String, password: String) async -> Bool {
         errorMessage = nil
-        vault = await LocalCasaGastosVault.shared.load()
+        vault = await LocalHogariaVault.shared.load()
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !cleanName.isEmpty, !normalizedEmail.isEmpty, password.count >= 6 else {
@@ -105,7 +115,7 @@ final class HouseStore {
         )
         vault.accounts.append(account)
         vault.activeAccountId = newId
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         currentUser = UserProfile(id: account.id, name: account.name, email: account.email)
         lists = vault.lists
         selectedListId = lists.first?.id
@@ -115,7 +125,7 @@ final class HouseStore {
 
     func logout() async {
         vault.activeAccountId = nil
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         currentUser = nil
         lists = []
         selectedListId = nil
@@ -123,12 +133,33 @@ final class HouseStore {
     }
 
     func deleteAccount() async -> Bool {
-        vault = await LocalCasaGastosVault.shared.reset()
+        vault = await LocalHogariaVault.shared.reset()
         currentUser = nil
         lists = []
         selectedListId = nil
         summary = nil
         return true
+    }
+
+    func syncWithCloud() async {
+        guard isCloudSyncEnabled else {
+            iCloudStatus = "Desactivado"
+            return
+        }
+        isSyncingCloud = true
+        iCloudStatus = "Sincronizando..."
+        defer { isSyncingCloud = false }
+
+        if let remote = await CloudSyncService.shared.pullIfNewer(than: vault.updatedAt) {
+            vault = remote
+            await LocalHogariaVault.shared.save(vault)
+            await refreshAll()
+            iCloudStatus = "Sincronizado"
+            return
+        }
+
+        iCloudStatus = await CloudSyncService.shared.pushVault(vault)
+        await refreshAll()
     }
 
     func invite(email: String) async -> Bool { false }
@@ -141,7 +172,7 @@ final class HouseStore {
         vault.nextId += 1
         let list = ExpenseList(id: newId, name: name, kind: kind, ownerId: 1, ownerName: "Local", inviteCode: "", role: "owner", members: nil)
         vault.lists.append(list)
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         lists = vault.lists
         selectedListId = newId
         await refreshAll()
@@ -157,7 +188,7 @@ final class HouseStore {
         vault.fixedExpenses.removeAll { $0.listId == id }
         vault.expenses.removeAll { $0.listId == id }
         vault.incomes.removeAll { $0.listId == id }
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         lists = vault.lists
         if selectedListId == id {
             selectedListId = lists.first?.id
@@ -284,14 +315,14 @@ final class HouseStore {
             notes: nil
         )
         vault.fixedExpenses.append(item)
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         await refreshAll()
         return true
     }
 
     func deleteFixedExpense(id: Int) async {
         vault.fixedExpenses.removeAll { $0.id == id }
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         await refreshAll()
     }
 
@@ -310,14 +341,14 @@ final class HouseStore {
             notes: nil
         )
         vault.expenses.append(item)
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         await refreshAll()
         return true
     }
 
     func deleteExpense(id: Int) async {
         vault.expenses.removeAll { $0.id == id }
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         await refreshAll()
     }
 
@@ -336,7 +367,7 @@ final class HouseStore {
             updated.endDate = payload.endDate
             updated.totalAmount = payload.totalAmount
             vault.fixedExpenses[index] = updated
-            await LocalCasaGastosVault.shared.save(vault)
+            await LocalHogariaVault.shared.save(vault)
             await refreshAll()
             return true
         }
@@ -353,7 +384,7 @@ final class HouseStore {
             updated.memberId = payload.memberId
             updated.isShared = payload.isShared
             vault.expenses[index] = updated
-            await LocalCasaGastosVault.shared.save(vault)
+            await LocalHogariaVault.shared.save(vault)
             await refreshAll()
             return true
         }
@@ -373,14 +404,14 @@ final class HouseStore {
             isRecurring: payload.isRecurring
         )
         vault.incomes.append(item)
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         await refreshAll()
         return true
     }
 
     func deleteIncome(id: Int) async {
         vault.incomes.removeAll { $0.id == id }
-        await LocalCasaGastosVault.shared.save(vault)
+        await LocalHogariaVault.shared.save(vault)
         await refreshAll()
     }
 

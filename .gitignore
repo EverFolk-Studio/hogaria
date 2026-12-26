@@ -12,3 +12,4 @@ ios/*.xcodeproj/
 ios/xcuserdata/
 ios/DerivedData/
 ios/Config/Local.xcconfig
+ios/Local.xcconfig

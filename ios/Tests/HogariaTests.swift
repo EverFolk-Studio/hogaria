@@ -1,9 +1,9 @@
 import Foundation
 import Testing
-@testable import CasaGastos
+@testable import Hogaria
 
-@Suite("CasaGastos Model & Formatter Tests")
-struct CasaGastosTests {
+@Suite("Hogaria Model & Formatter Tests")
+struct HogariaTests {
     @Test("Display date formats ISO dates to DD/MM/YYYY")
     func displayDateFormatsCorrectly() {
         #expect(AppFormatters.displayDate("2026-12-06") == "06/12/2026")

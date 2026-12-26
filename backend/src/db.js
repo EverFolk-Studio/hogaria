@@ -184,7 +184,7 @@ export function seedDemoData(db, currentMonth = new Date().toISOString().slice(0
 
   const userInfo = db
     .prepare('INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)')
-    .run('Demo Hogar', 'demo@casagastos.local', hashPassword('demo1234'));
+    .run('Demo Hogar', 'demo@hogaria.local', hashPassword('demo1234'));
   const userId = Number(userInfo.lastInsertRowid);
   const { casaListId, invernaderoListId } = createDefaultListsForUser(db, userId);
 

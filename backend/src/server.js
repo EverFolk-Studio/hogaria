@@ -154,7 +154,7 @@ function validateOptionalISODate(val, fieldName) {
   return val.trim();
 }
 
-export function createApp({ dbPath = process.env.DB_PATH || path.join(__dirname, '../data/casagastos.db'), seed = true } = {}) {
+export function createApp({ dbPath = process.env.DB_PATH || path.join(__dirname, '../data/hogaria.db'), seed = true } = {}) {
   const db = initDatabase(dbPath);
   if (seed && (process.env.NODE_ENV !== 'production' || process.env.SEED_DEMO === 'true')) {
     seedDemoData(db);
@@ -997,6 +997,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const port = Number(process.env.PORT) || 3001;
   const { app } = createApp();
   app.listen(port, () => {
-    console.log(`CasaGastos API listening on http://localhost:${port}`);
+    console.log(`Hogaria API listening on http://localhost:${port}`);
   });
 }

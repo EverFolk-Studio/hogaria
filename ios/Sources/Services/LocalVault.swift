@@ -61,7 +61,7 @@ struct StoredIncome: Codable, Sendable {
     var isRecurring: Bool
 }
 
-struct LocalCasaGastosData: Codable, Sendable {
+struct LocalHogariaData: Codable, Sendable {
     var nextId: Int
     var accounts: [LocalAccount] = []
     var activeAccountId: Int? = nil
@@ -69,9 +69,53 @@ struct LocalCasaGastosData: Codable, Sendable {
     var fixedExpenses: [StoredFixedExpense]
     var expenses: [StoredVariableExpense]
     var incomes: [StoredIncome]
+    var updatedAt: Date = Date()
 
-    static func initial() -> LocalCasaGastosData {
-        LocalCasaGastosData(
+    init(
+        nextId: Int = 10,
+        accounts: [LocalAccount] = [],
+        activeAccountId: Int? = nil,
+        lists: [ExpenseList],
+        fixedExpenses: [StoredFixedExpense],
+        expenses: [StoredVariableExpense],
+        incomes: [StoredIncome],
+        updatedAt: Date = Date()
+    ) {
+        self.nextId = nextId
+        self.accounts = accounts
+        self.activeAccountId = activeAccountId
+        self.lists = lists
+        self.fixedExpenses = fixedExpenses
+        self.expenses = expenses
+        self.incomes = incomes
+        self.updatedAt = updatedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case nextId = "next_id"
+        case accounts = "accounts"
+        case activeAccountId = "active_account_id"
+        case lists = "lists"
+        case fixedExpenses = "fixed_expenses"
+        case expenses = "expenses"
+        case incomes = "incomes"
+        case updatedAt = "updated_at"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        nextId = try container.decodeIfPresent(Int.self, forKey: .nextId) ?? 10
+        accounts = try container.decodeIfPresent([LocalAccount].self, forKey: .accounts) ?? []
+        activeAccountId = try container.decodeIfPresent(Int.self, forKey: .activeAccountId)
+        lists = try container.decodeIfPresent([ExpenseList].self, forKey: .lists) ?? []
+        fixedExpenses = try container.decodeIfPresent([StoredFixedExpense].self, forKey: .fixedExpenses) ?? []
+        expenses = try container.decodeIfPresent([StoredVariableExpense].self, forKey: .expenses) ?? []
+        incomes = try container.decodeIfPresent([StoredIncome].self, forKey: .incomes) ?? []
+        updatedAt = try container.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()
+    }
+
+    static func initial() -> LocalHogariaData {
+        LocalHogariaData(
             nextId: 10,
             accounts: [],
             activeAccountId: nil,
@@ -86,39 +130,39 @@ struct LocalCasaGastosData: Codable, Sendable {
     }
 }
 
-actor LocalCasaGastosVault {
-    static let shared = LocalCasaGastosVault()
+actor LocalHogariaVault {
+    static let shared = LocalHogariaVault()
 
     private var fileURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        let dir = base.appendingPathComponent("CasaGastos", isDirectory: true)
+        let dir = base.appendingPathComponent("Hogaria", isDirectory: true)
         if !FileManager.default.fileExists(atPath: dir.path) {
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         }
         return dir.appendingPathComponent("vault.json")
     }
 
-    func load() -> LocalCasaGastosData {
+    func load() -> LocalHogariaData {
         guard FileManager.default.fileExists(atPath: fileURL.path),
               let data = try? Data(contentsOf: fileURL),
-              let decoded = try? JSONDecoder().decode(LocalCasaGastosData.self, from: data),
+              let decoded = try? JSONDecoder().decode(LocalHogariaData.self, from: data),
               !decoded.lists.isEmpty else {
-            let initial = LocalCasaGastosData.initial()
+            let initial = LocalHogariaData.initial()
             save(initial)
             return initial
         }
         return decoded
     }
 
-    func save(_ vault: LocalCasaGastosData) {
+    func save(_ vault: LocalHogariaData) {
         if let data = try? JSONEncoder().encode(vault) {
-            try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+            try? data.write(to: fileURL, options: [.atomic])
         }
     }
 
-    func reset() -> LocalCasaGastosData {
-        let initial = LocalCasaGastosData.initial()
+    func reset() -> LocalHogariaData {
+        let initial = LocalHogariaData.initial()
         save(initial)
         return initial
     }

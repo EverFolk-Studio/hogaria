@@ -62,7 +62,7 @@ struct AuthView: View {
                     .disabled(isSubmitting || email.isEmpty || password.count < 6 || (isRegister && name.trimmingCharacters(in: .whitespaces).isEmpty))
                 }
             }
-            .navigationTitle("CasaGastos")
+            .navigationTitle("Hogaria")
         }
     }
 }

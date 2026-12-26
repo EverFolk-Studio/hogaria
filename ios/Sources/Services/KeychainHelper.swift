@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 enum KeychainHelper {
-    private static let service = "es.everfolkstudio.casagastos"
+    private static let service = "es.everfolkstudio.hogaria"
     private static let account = "auth_token"
 
     static func saveToken(_ token: String) {
