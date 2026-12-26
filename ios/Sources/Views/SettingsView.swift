@@ -61,10 +61,10 @@ struct SettingsView: View {
                 }
 
                 Section("Información y Privacidad") {
-                    if let privacyURL = URL(string: "https://everfolk-studio.github.io/casa-gastos/privacy.html") {
+                    if let privacyURL = URL(string: "https://everfolk-studio.github.io/hogaria/privacy.html") {
                         Link("Política de Privacidad", destination: privacyURL)
                     }
-                    if let supportURL = URL(string: "https://github.com/EverFolk-Studio/casa-gastos/issues") {
+                    if let supportURL = URL(string: "https://github.com/EverFolk-Studio/hogaria/issues") {
                         Link("Soporte y Ayuda", destination: supportURL)
                     }
                     if let contactURL = URL(string: "mailto:contact@everfolkstudio.es") {

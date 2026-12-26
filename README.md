@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/EverFolk-Studio/casa-gastos/main/assets/banner.png" alt="casa-gastos" width="100%" />
+  <img src="https://raw.githubusercontent.com/EverFolk-Studio/hogaria/main/assets/banner.png" alt="casa-gastos" width="100%" />
 </div>
 
 <div align="center">
@@ -8,7 +8,7 @@
   <p><strong>Control compartido de gastos del hogar e invernadero para Web, PWA e iOS</strong></p>
 
   <p>
-    <a href="https://everfolk-studio.github.io/casa-gastos/">Web &amp; Privacidad</a> ·
+    <a href="https://everfolk-studio.github.io/hogaria/">Web &amp; Privacidad</a> ·
     <a href="#características">Características</a> ·
     <a href="#arquitectura">Arquitectura</a> ·
     <a href="#despliegue-rápido">Despliegue</a>
@@ -101,4 +101,4 @@ En la pantalla de acceso o Ajustes de la app iOS, configura la URL de tu servido
 
 ## Privacidad y Licencia
 
-Hogaria funciona 100 % bajo tu control sin telemetría ni rastreadores de terceros. Consulta la [Política de Privacidad](https://everfolk-studio.github.io/casa-gastos/privacy.html).
+Hogaria funciona 100 % bajo tu control sin telemetría ni rastreadores de terceros. Consulta la [Política de Privacidad](https://everfolk-studio.github.io/hogaria/privacy.html).
