@@ -7,6 +7,14 @@ struct SupermarketBrand: Identifiable, Hashable, Sendable {
     let initials: String
     let colorHex: String
     let category: String
+    var customLogoURL: String? = nil
+
+    var resolvedLogoURL: URL? {
+        if let customLogoURL {
+            return URL(string: customLogoURL)
+        }
+        return URL(string: "https://www.google.com/s2/favicons?domain=\(domain)&sz=128")
+    }
 }
 
 enum SupermarketCatalog {
@@ -34,14 +42,14 @@ enum SupermarketCatalog {
         SupermarketBrand(id: "ginos", name: "Ginos", domain: "ginos.es", initials: "G", colorHex: "1B5E20", category: "restaurantes"),
         SupermarketBrand(id: "goiko", name: "Goiko", domain: "goiko.com", initials: "GK", colorHex: "111111", category: "restaurantes"),
         SupermarketBrand(id: "starbucks", name: "Starbucks", domain: "starbucks.es", initials: "SB", colorHex: "00704A", category: "restaurantes"),
-        SupermarketBrand(id: "tacobell", name: "Taco Bell", domain: "tacobell.es", initials: "TB", colorHex: "702082", category: "restaurantes"),
+        SupermarketBrand(id: "tacobell", name: "Taco Bell", domain: "tacobell.com", initials: "TB", colorHex: "702082", category: "restaurantes"),
         SupermarketBrand(id: "popeyes", name: "Popeyes", domain: "popeyes.es", initials: "P", colorHex: "FF6600", category: "restaurantes"),
     ]
 
     static let bankBrands: [SupermarketBrand] = [
         SupermarketBrand(id: "bbva", name: "BBVA", domain: "bbva.es", initials: "BB", colorHex: "004481", category: "bancos"),
-        SupermarketBrand(id: "cajamar", name: "Cajamar", domain: "cajamar.es", initials: "CM", colorHex: "006B3F", category: "bancos"),
-        SupermarketBrand(id: "cajarural", name: "Caja Rural", domain: "cajarural.com", initials: "CR", colorHex: "007A33", category: "bancos"),
+        SupermarketBrand(id: "cajamar", name: "Cajamar", domain: "cajamar.es", initials: "CM", colorHex: "006B3F", category: "bancos", customLogoURL: "https://www.cajamar.es/apple-touch-icon.png"),
+        SupermarketBrand(id: "cajarural", name: "Caja Rural", domain: "grupocajarural.es", initials: "CR", colorHex: "007A33", category: "bancos"),
         SupermarketBrand(id: "santander", name: "Santander", domain: "bancosantander.es", initials: "SAN", colorHex: "EC0000", category: "bancos"),
         SupermarketBrand(id: "openbank", name: "Openbank", domain: "openbank.es", initials: "OB", colorHex: "00A9E0", category: "bancos"),
         SupermarketBrand(id: "abanca", name: "Abanca", domain: "abanca.com", initials: "AB", colorHex: "005596", category: "bancos"),
@@ -131,7 +139,7 @@ struct SupermarketLogoView: View {
     var size: CGFloat = 38
 
     var body: some View {
-        AsyncImage(url: URL(string: "https://www.google.com/s2/favicons?domain=\(brand.domain)&sz=128")) { phase in
+        AsyncImage(url: brand.resolvedLogoURL) { phase in
             switch phase {
             case .success(let image):
                 image
