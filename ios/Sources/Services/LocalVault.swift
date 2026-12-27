@@ -37,6 +37,7 @@ struct StoredFixedExpense: Codable, Sendable {
     var remainingOverride: Double?
     var isActive: Bool
     var notes: String?
+    var bank: String?
 }
 
 struct StoredVariableExpense: Codable, Sendable {
@@ -46,6 +47,7 @@ struct StoredVariableExpense: Codable, Sendable {
     var amount: Double
     var category: String
     var date: String
+    var merchant: String?
     var memberId: Int?
     var isShared: Bool
     var notes: String?

@@ -53,6 +53,7 @@ enum AppFormatters {
         switch freq {
         case "bimonthly": return "Bimestral"
         case "quarterly": return "Trimestral"
+        case "semiannual": return "Semestral"
         case "annual": return "Anual"
         default: return "Mensual"
         }

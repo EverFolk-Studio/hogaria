@@ -77,26 +77,27 @@ struct DashboardView: View {
                             } else {
                                 VStack(spacing: 12) {
                                     ForEach(summary.loans) { loan in
-                                        VStack(alignment: .leading, spacing: 8) {
-                                            HStack {
+                                        HStack(alignment: .center, spacing: 6) {
+                                            if let brand = SupermarketCatalog.brand(for: loan.bank ?? loan.name) {
+                                                SupermarketLogoView(brand: brand, size: 28)
+                                            }
+                                            VStack(alignment: .leading, spacing: 2) {
                                                 Text(loan.name).font(.subheadline.weight(.bold))
                                                 ExpenseTypeBadge(isShared: loan.isShared)
-                                                Spacer()
-                                                Text(AppFormatters.formatEUR(loan.remainingAmount ?? 0))
-                                                    .font(.subheadline.weight(.bold))
-                                                    .monospacedDigit()
-                                                    .foregroundStyle(AppTheme.accent(for: store.selectedScope))
                                             }
-                                            ProgressView(value: (loan.progressPercent ?? 0) / 100.0)
-                                                .tint(AppTheme.accent(for: store.selectedScope))
-                                            HStack {
-                                                Text("Fin \(AppFormatters.displayDate(loan.endDate)) · \(loan.monthsRemaining ?? 0) cuotas")
-                                                Spacer()
-                                                Text(AppFormatters.formatEUR(loan.amount) + "/mes").monospacedDigit()
-                                            }
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
+                                            Spacer()
+                                            Text(AppFormatters.formatEUR(loan.remainingAmount ?? 0))
+                                                .font(.subheadline.weight(.bold))
+                                                .monospacedDigit()
+                                                .foregroundStyle(AppTheme.accent(for: store.selectedScope))
                                         }
+                                        HStack {
+                                            Text("Fin \(AppFormatters.displayDate(loan.endDate)) · \(loan.monthsRemaining ?? 0) cuotas")
+                                            Spacer()
+                                            Text(AppFormatters.formatEUR(loan.amount) + "/mes").monospacedDigit()
+                                        }
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
                                         .padding(12)
                                         .background(AppTheme.softBackground, in: RoundedRectangle(cornerRadius: 16))
                                     }
@@ -113,7 +114,10 @@ struct DashboardView: View {
                             } else {
                                 VStack(spacing: 10) {
                                     ForEach(indefiniteBills) { bill in
-                                        HStack {
+                                        HStack(alignment: .center, spacing: 6) {
+                                            if let brand = SupermarketCatalog.brand(for: bill.bank ?? bill.name) {
+                                                SupermarketLogoView(brand: brand, size: 28)
+                                            }
                                             VStack(alignment: .leading, spacing: 2) {
                                                 HStack(spacing: 6) {
                                                     Text(bill.name).font(.subheadline.weight(.semibold))
@@ -146,6 +150,9 @@ struct DashboardView: View {
                                 VStack(spacing: 10) {
                                     ForEach(recentPurchases) { item in
                                         HStack {
+                                            if let brand = SupermarketCatalog.brand(for: item.merchant ?? item.title) {
+                                                SupermarketLogoView(brand: brand, size: 20)
+                                            }
                                             VStack(alignment: .leading, spacing: 2) {
                                                 HStack(spacing: 6) {
                                                     Text(item.title).font(.subheadline.weight(.semibold))

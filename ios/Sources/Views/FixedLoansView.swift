@@ -63,26 +63,18 @@ struct FixedLoansView: View {
                             Button {
                                 editingExpense = loan
                             } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    HStack {
+                                HStack(alignment: .center, spacing: 6) {
+                                    if let brand = SupermarketCatalog.brand(for: loan.bank ?? loan.name) {
+                                        SupermarketLogoView(brand: brand, size: 28)
+                                    }
+                                    VStack(alignment: .leading, spacing: 2) {
                                         Text(loan.name).font(.headline)
                                         ExpenseTypeBadge(isShared: loan.isShared)
-                                        Spacer()
-                                        Text(AppFormatters.formatEUR(loan.amount) + "/mes")
-                                            .font(.subheadline.weight(.semibold))
-                                            .monospacedDigit()
                                     }
-                                    ProgressView(value: (loan.progressPercent ?? 0) / 100.0)
-                                        .tint(AppTheme.emerald)
-                                    HStack {
-                                        Text("Pendiente: \(AppFormatters.formatEUR(loan.remainingAmount ?? 0))")
-                                            .foregroundStyle(AppTheme.ochre)
-                                        Spacer()
-                                        Text("\(loan.monthsRemaining ?? 0) meses · Fin \(AppFormatters.displayDate(loan.endDate))")
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    .font(.caption)
-                                    .monospacedDigit()
+                                    Spacer()
+                                    Text(AppFormatters.formatEUR(loan.amount) + "/mes")
+                                        .font(.subheadline.weight(.semibold))
+                                        .monospacedDigit()
                                 }
                                 .padding(.vertical, 4)
                             }
@@ -113,7 +105,10 @@ struct FixedLoansView: View {
                             Button {
                                 editingExpense = bill
                             } label: {
-                                HStack {
+                                HStack(alignment: .center, spacing: 6) {
+                                    if let brand = SupermarketCatalog.brand(for: bill.bank ?? bill.name) {
+                                        SupermarketLogoView(brand: brand, size: 28)
+                                    }
                                     VStack(alignment: .leading, spacing: 2) {
                                         HStack(spacing: 6) {
                                             Text(bill.name).font(.body.weight(.medium))
@@ -209,6 +204,7 @@ private struct FixedExpenseFormSheet: View {
     @State private var endDate: Date
     @State private var totalAmountText: String
     @State private var isSaving = false
+    @State private var bank: String?
 
     private let categories = ["hipoteca", "prestamo", "suministros", "seguros", "suscripciones", "otros"]
 
@@ -222,6 +218,7 @@ private struct FixedExpenseFormSheet: View {
         _frequency = State(initialValue: editing?.frequency ?? "monthly")
         _isShared = State(initialValue: editing?.isShared ?? true)
         _isLoan = State(initialValue: editing?.isLoan ?? false)
+        _bank = State(initialValue: editing?.bank)
         let parsedEnd: Date? = editing?.endDate.flatMap { iso in
             let f = DateFormatter()
             f.dateFormat = "yyyy-MM-dd"
@@ -248,11 +245,31 @@ private struct FixedExpenseFormSheet: View {
                             Text(AppFormatters.categoryLabel(cat)).tag(cat)
                         }
                     }
+                    .onChange(of: category) { oldCat, newCat in
+                        // If bank no longer belongs to the new category's brands, reset it
+                        if newCat == "suscripciones" {
+                            let subs = SupermarketCatalog.brands(for: "suscripciones").map { $0.id }
+                            if !subs.contains(bank ?? "") {
+                                bank = nil
+                            }
+                        } else if newCat == "hipoteca" || newCat == "prestamo" {
+                            let banks = SupermarketCatalog.bankBrands.map { $0.id }
+                            if !banks.contains(bank ?? "") {
+                                bank = nil
+                            }
+                        } else if newCat == "suministros" {
+                            let utils = SupermarketCatalog.utilityBrands.map { $0.id }
+                            if !utils.contains(bank ?? "") {
+                                bank = nil
+                            }
+                        }
+                    }
                     Stepper("Día de cobro: \(billingDay)", value: $billingDay, in: 1...31)
                     Picker("Frecuencia", selection: $frequency) {
                         Text("Mensual").tag("monthly")
                         Text("Bimestral").tag("bimonthly")
                         Text("Trimestral").tag("quarterly")
+                        Text("Semestral").tag("semiannual")
                         Text("Anual").tag("annual")
                     }
                 }
@@ -277,6 +294,82 @@ private struct FixedExpenseFormSheet: View {
                         Text("Se cobrará de forma indefinida (luz, agua, internet, etc.).")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+
+                    // Banco / Entidad selector for hipotecas, préstamos, suministro y suscripciones
+                    if isLoan || category == "hipoteca" || category == "prestamo" || category == "suministros" || category == "suscripciones" {
+                        Section(category == "suscripciones" ? "Suscripción" : category == "suministros" ? "Compañía / Suministro" : "Banco / Entidad") {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    if category == "suscripciones" {
+                                        ForEach(SupermarketCatalog.subscriptionBrands) { brand in
+                                            SupermarketLogoView(brand: brand, size: 28)
+                                                .onTapGesture {
+                                                    bank = brand.id
+                                                    if name.isEmpty {
+                                                        name = "Suscripción \(brand.name)"
+                                                    }
+                                                }
+                                                .contextMenu {
+                                                    Button("Otro") {
+                                                        bank = nil
+                                                        name = ""
+                                                    }
+                                                }
+                                        }
+                                    } else if category == "suministros" {
+                                        ForEach(SupermarketCatalog.utilityBrands) { brand in
+                                            SupermarketLogoView(brand: brand, size: 28)
+                                                .onTapGesture {
+                                                    bank = brand.id
+                                                    if name.isEmpty {
+                                                        name = "Suministro \(brand.name)"
+                                                    }
+                                                }
+                                                .contextMenu {
+                                                    Button("Otro") {
+                                                        bank = nil
+                                                        name = ""
+                                                    }
+                                                }
+                                        }
+                                    } else {
+                                        ForEach(SupermarketCatalog.bankBrands) { brand in
+                                            SupermarketLogoView(brand: brand, size: 28)
+                                                .onTapGesture {
+                                                    bank = brand.id
+                                                    if name.isEmpty {
+                                                        name = category == "hipoteca" ? "Hipoteca \(brand.name)" : brand.name
+                                                    }
+                                                }
+                                                .contextMenu {
+                                                    Button("Otro") {
+                                                        bank = nil
+                                                        name = ""
+                                                    }
+                                                }
+                                        }
+                                        // "Otro" chip
+                                        Button {
+                                            bank = nil
+                                            name = ""
+                                        } label: {
+                                            HStack(spacing: 6) {
+                                                Image(systemName: "questionmark.circle")
+                                                Text("Otro")
+                                            }
+                                            .font(.system(size: 12, weight: .medium))
+                                            .foregroundColor(.secondary)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 6)
+                                            .background(Color.secondary.opacity(0.15), in: Capsule())
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        }
                     }
                 }
             }
@@ -315,7 +408,8 @@ private struct FixedExpenseFormSheet: View {
             isLoan: isLoan,
             startDate: isLoan ? (editing?.startDate ?? AppFormatters.isoDateString(from: Date())) : nil,
             endDate: isLoan ? AppFormatters.isoDateString(from: endDate) : nil,
-            totalAmount: isLoan ? totalAmount : nil
+            totalAmount: isLoan ? totalAmount : nil,
+            bank: bank
         )
 
         let success: Bool

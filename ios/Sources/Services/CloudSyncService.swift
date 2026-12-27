@@ -12,6 +12,10 @@ actor CloudSyncService {
     }
 
     func isAvailable() async -> Bool {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
+              FileManager.default.ubiquityIdentityToken != nil else {
+            return false
+        }
         do {
             let status = try await container.accountStatus()
             return status == .available

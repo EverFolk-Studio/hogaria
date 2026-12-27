@@ -222,6 +222,7 @@ final class HouseStore {
                     amount: $0.amount,
                     category: $0.category,
                     date: $0.date,
+                    merchant: $0.merchant,
                     memberId: $0.memberId,
                     isShared: $0.isShared,
                     notes: $0.notes
@@ -309,7 +310,8 @@ final class HouseStore {
             totalAmount: payload.totalAmount,
             remainingOverride: nil,
             isActive: true,
-            notes: nil
+            notes: nil,
+            bank: payload.bank
         )
         vault.fixedExpenses.append(item)
         await LocalHogariaVault.shared.save(vault)
@@ -333,6 +335,7 @@ final class HouseStore {
             amount: payload.amount,
             category: payload.category,
             date: payload.date,
+            merchant: payload.merchant,
             memberId: payload.memberId,
             isShared: payload.isShared,
             notes: nil
@@ -363,6 +366,7 @@ final class HouseStore {
             updated.startDate = payload.startDate
             updated.endDate = payload.endDate
             updated.totalAmount = payload.totalAmount
+            updated.bank = payload.bank
             vault.fixedExpenses[index] = updated
             await LocalHogariaVault.shared.save(vault)
             await refreshAll()
@@ -378,6 +382,7 @@ final class HouseStore {
             updated.amount = payload.amount
             updated.category = payload.category
             updated.date = payload.date
+            updated.merchant = payload.merchant
             updated.memberId = payload.memberId
             updated.isShared = payload.isShared
             vault.expenses[index] = updated
@@ -419,6 +424,7 @@ final class HouseStore {
         switch s.frequency {
         case "bimonthly": divisor = 2.0
         case "quarterly": divisor = 3.0
+        case "semiannual": divisor = 6.0
         case "annual": divisor = 12.0
         default: divisor = 1.0
         }
@@ -474,6 +480,7 @@ final class HouseStore {
             remainingOverride: s.remainingOverride,
             isActive: s.isActive,
             notes: s.notes,
+            bank: s.bank,
             monthlyEquivalent: monthlyEq,
             nextBillingDate: nextBillingStr,
             daysUntil: daysUntil,

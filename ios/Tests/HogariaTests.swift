@@ -15,6 +15,50 @@ struct HogariaTests {
         #expect(AppFormatters.categoryLabel("hipoteca") == "Hipoteca")
         #expect(AppFormatters.categoryLabel("supermercado") == "Supermercado")
         #expect(AppFormatters.frequencyLabel("bimonthly") == "Bimestral")
+        #expect(AppFormatters.frequencyLabel("semiannual") == "Semestral")
+    }
+
+    @Test("SupermarketCatalog brand matching by ID")
+    func supermarketBrandMatchingByID() {
+        #expect(SupermarketCatalog.brand(for: "mercadona")?.id == "mercadona")
+        #expect(SupermarketCatalog.brand(for: "CARREFOUR")?.id == "carrefour")
+        #expect(SupermarketCatalog.brand(for: "Lidl")?.id == "lidl")
+        #expect(SupermarketCatalog.brand(for: "unknown") == nil)
+    }
+
+    @Test("SupermarketCatalog brands for restaurants")
+    func restaurantBrands() {
+        let restaurants = SupermarketCatalog.brands(for: "restaurantes")
+        #expect(restaurants.count == 12)
+
+        let mcdonalds = SupermarketCatalog.brand(for: "mcdonalds")
+        #expect(mcdonalds?.id == "mcdonalds")
+        #expect(mcdonalds?.name == "McDonald's")
+        #expect(mcdonalds?.category == "restaurantes")
+
+        let burgerking = SupermarketCatalog.brand(for: "burgerking")
+        #expect(burgerking?.id == "burgerking")
+        #expect(burgerking?.name == "Burger King")
+
+        let foster = SupermarketCatalog.brand(for: "fostershollywood")
+        #expect(foster?.id == "fostershollywood")
+        #expect(foster?.name == "Foster's Hollywood")
+
+        // Test case-insensitive name matching
+        let burgerKing = SupermarketCatalog.brand(for: "Burger King")
+        #expect(burgerKing?.id == "burgerking")
+        #expect(burgerKing?.name == "Burger King")
+
+        let fosterHollywood = SupermarketCatalog.brand(for: "Foster's Hollywood")
+        #expect(fosterHollywood?.id == "fostershollywood")
+        #expect(fosterHollywood?.name == "Foster's Hollywood")
+    }
+
+    @Test("SupermarketCatalog brand matching by name (case insensitive)")
+    func supermarketBrandMatchingByName() {
+        #expect(SupermarketCatalog.brand(for: "Mercadona")?.name == "Mercadona")
+        #expect(SupermarketCatalog.brand(for: "carrefour")?.name == "Carrefour")
+        #expect(SupermarketCatalog.brand(for: "el corte ingles")?.name == "El Corte Inglés")
     }
 
     @Test("MonthlySummary decodes loan metrics from backend JSON")
@@ -61,6 +105,108 @@ struct HogariaTests {
         #expect(decoded.personalTotal == 470)
     }
 
+    @Test("SupermarketCatalog has 15 bank brands for hipotecas/prestamos")
+    func bankBrandsCount() {
+        let banks = SupermarketCatalog.bankBrands
+        #expect(banks.count == 15)
+
+        let ids = Set(banks.map { $0.id })
+        #expect(ids.contains("bbva"))
+        #expect(ids.contains("cajamar"))
+        #expect(ids.contains("cajarural"))
+        #expect(ids.contains("santander"))
+        #expect(ids.contains("openbank"))
+        #expect(ids.contains("abanca"))
+        #expect(ids.contains("caixabank"))
+        #expect(ids.contains("imagin"))
+        #expect(ids.contains("ing"))
+        #expect(ids.contains("bankinter"))
+        #expect(ids.contains("myinvestor"))
+        #expect(ids.contains("traderepublic"))
+        #expect(ids.contains("revolut"))
+        #expect(ids.contains("n26"))
+        #expect(ids.contains("unicaja"))
+    }
+
+    @Test("SupermarketCatalog.brand matches bank IDs for hipotecas/prestamos")
+    func bankBrandMatching() {
+        #expect(SupermarketCatalog.brand(for: "bbva")?.id == "bbva")
+        #expect(SupermarketCatalog.brand(for: "cajamar")?.id == "cajamar")
+        #expect(SupermarketCatalog.brand(for: "cajarural")?.id == "cajarural")
+        #expect(SupermarketCatalog.brand(for: "santander")?.id == "santander")
+        #expect(SupermarketCatalog.brand(for: "openbank")?.id == "openbank")
+        #expect(SupermarketCatalog.brand(for: "abanca")?.id == "abanca")
+        #expect(SupermarketCatalog.brand(for: "caixabank")?.id == "caixabank")
+        #expect(SupermarketCatalog.brand(for: "imagin")?.id == "imagin")
+        #expect(SupermarketCatalog.brand(for: "ing")?.id == "ing")
+        #expect(SupermarketCatalog.brand(for: "bankinter")?.id == "bankinter")
+        #expect(SupermarketCatalog.brand(for: "myinvestor")?.id == "myinvestor")
+        #expect(SupermarketCatalog.brand(for: "traderepublic")?.id == "traderepublic")
+        #expect(SupermarketCatalog.brand(for: "revolut")?.id == "revolut")
+        #expect(SupermarketCatalog.brand(for: "n26")?.id == "n26")
+        #expect(SupermarketCatalog.brand(for: "unicaja")?.id == "unicaja")
+    }
+
+    @Test("SupermarketCatalog.brand matches bank names case-insensitive")
+    func bankBrandNameMatching() {
+        #expect(SupermarketCatalog.brand(for: "BBVA")?.name == "BBVA")
+        #expect(SupermarketCatalog.brand(for: "SANTANDER")?.name == "Santander")
+        #expect(SupermarketCatalog.brand(for: "ING")?.name == "ING")
+        #expect(SupermarketCatalog.brand(for: "Revolut")?.name == "Revolut")
+    }
+
+    @Test("SupermarketCatalog.brands(for: \"bancos\") returns all 15 bank brands")
+    func banksCategory() {
+        let bancos = SupermarketCatalog.brands(for: "bancos")
+        #expect(bancos.count == 15)
+    }
+
+    @Test("SupermarketCatalog.brands(for: \"suscripciones\") returns subscription brands")
+    func subscriptionBrandsCategory() {
+        let suscripciones = SupermarketCatalog.brands(for: "suscripciones")
+        #expect(suscripciones.count == 12)
+
+        let netflix = SupermarketCatalog.brand(for: "netflix")
+        #expect(netflix?.id == "netflix")
+        #expect(netflix?.name == "Netflix")
+
+        let amazonPrime = SupermarketCatalog.brand(for: "amazonprime")
+        #expect(amazonPrime?.id == "amazonprime")
+        #expect(amazonPrime?.name == "Amazon Prime")
+
+        let hbo = SupermarketCatalog.brand(for: "HBO")
+        #expect(hbo?.id == "max")
+        #expect(hbo?.name == "HBO / Max")
+
+        let spotify = SupermarketCatalog.brand(for: "spotify")
+        #expect(spotify?.id == "spotify")
+        #expect(spotify?.name == "Spotify")
+    }
+
+    @Test("SupermarketCatalog.brands(for: \"suministros\") returns 12 utility brands")
+    func utilitiesCategory() {
+        let utilities = SupermarketCatalog.brands(for: "suministros")
+        #expect(utilities.count == 12)
+
+        let ids = Set(utilities.map { $0.id })
+        #expect(ids.contains("iberdrola"))
+        #expect(ids.contains("endesa"))
+        #expect(ids.contains("octopus"))
+        #expect(ids.contains("bonpreu"))
+    }
+
+    @Test("SupermarketCatalog.brands(for: \"hipoteca\") returns bank brands")
+    func hipotecaCategory() {
+        let hipotecas = SupermarketCatalog.brands(for: "hipoteca")
+        #expect(hipotecas.count == 15)
+    }
+
+    @Test("SupermarketCatalog.brands(for: \"prestamo\") returns bank brands")
+    func prestamoCategory() {
+        let prestamos = SupermarketCatalog.brands(for: "prestamo")
+        #expect(prestamos.count == 15)
+    }
+
     @Test("SummaryTotals decodes without common/personal fields (backward compat)")
     func decodesSummaryTotalsWithoutNewFields() throws {
         let json = """
@@ -91,23 +237,23 @@ struct HogariaTests {
         let fixedShared = CreateFixedExpensePayload(
             listId: 1, name: "Hipoteca", category: "hipoteca", amount: 600, billingDay: 1,
             frequency: "monthly", memberId: nil, isShared: true, isLoan: false,
-            startDate: nil, endDate: nil, totalAmount: nil
+            startDate: nil, endDate: nil, totalAmount: nil, bank: nil
         )
         let fixedPersonal = CreateFixedExpensePayload(
             listId: 1, name: "Gimnasio", category: "otros", amount: 45, billingDay: 5,
             frequency: "monthly", memberId: nil, isShared: false, isLoan: false,
-            startDate: nil, endDate: nil, totalAmount: nil
+            startDate: nil, endDate: nil, totalAmount: nil, bank: nil
         )
         #expect(await store.addFixedExpense(fixedShared))
         #expect(await store.addFixedExpense(fixedPersonal))
 
         let varShared = CreateVariableExpensePayload(
-            listId: 1, title: "Supermercado", amount: 120, category: "supermercado",
-            date: "2026-12-10", memberId: nil, isShared: true
+            listId: 1, title: "Mercadona", amount: 120, category: "supermercado",
+            date: "2026-12-10", merchant: "mercadona", memberId: nil, isShared: true
         )
         let varPersonal = CreateVariableExpensePayload(
             listId: 1, title: "Café", amount: 15, category: "restaurantes",
-            date: "2026-12-11", memberId: nil, isShared: false
+            date: "2026-12-11", merchant: nil, memberId: nil, isShared: false
         )
         #expect(await store.addExpense(varShared))
         #expect(await store.addExpense(varPersonal))
@@ -122,14 +268,14 @@ struct HogariaTests {
             let editFixed = CreateFixedExpensePayload(
                 listId: 1, name: "Gimnasio", category: "otros", amount: 55, billingDay: 5,
                 frequency: "monthly", memberId: nil, isShared: false, isLoan: false,
-                startDate: nil, endDate: nil, totalAmount: nil
+                startDate: nil, endDate: nil, totalAmount: nil, bank: nil
             )
             #expect(await store.updateFixedExpense(id: gym.id, payload: editFixed))
         }
         if let coffee = store.expenses.first(where: { $0.title == "Café" }) {
             let editVar = CreateVariableExpensePayload(
                 listId: 1, title: "Café", amount: 25, category: "restaurantes",
-                date: "2026-12-11", memberId: nil, isShared: false
+                date: "2026-12-11", merchant: nil, memberId: nil, isShared: false
             )
             #expect(await store.updateExpense(id: coffee.id, payload: editVar))
         }

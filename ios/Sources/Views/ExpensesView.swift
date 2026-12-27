@@ -58,6 +58,9 @@ struct ExpensesView: View {
                             editingExpense = item
                         } label: {
                             HStack {
+                                if let brand = SupermarketCatalog.brand(for: item.merchant ?? item.title) {
+                                    SupermarketLogoView(brand: brand, size: 20)
+                                }
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 6) {
                                         Text(item.title)
@@ -148,6 +151,7 @@ private struct ExpenseFormSheet: View {
     @State private var category: String
     @State private var date: Date
     @State private var isShared: Bool
+    @State private var merchant: String?
     @State private var isSaving = false
 
     private let categories = ["supermercado", "hogar", "restaurantes", "transporte", "salud", "otros"]
@@ -158,6 +162,7 @@ private struct ExpenseFormSheet: View {
         _title = State(initialValue: editing?.title ?? "")
         _amountText = State(initialValue: editing.map { String(format: "%.2f", $0.amount) } ?? "")
         _category = State(initialValue: editing?.category ?? "supermercado")
+        _merchant = State(initialValue: editing?.merchant)
         let parsedDate: Date? = editing.flatMap { item in
             let f = DateFormatter()
             f.dateFormat = "yyyy-MM-dd"
@@ -184,6 +189,66 @@ private struct ExpenseFormSheet: View {
                     }
                 }
                 DatePicker("Fecha", selection: $date, displayedComponents: .date)
+                
+                let catalogBrands = SupermarketCatalog.brands(for: category)
+                if !catalogBrands.isEmpty {
+                    let sectionTitle = category == "supermercado" ? "Supermercado" : "Restaurante"
+                    Section(sectionTitle) {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(catalogBrands) { brand in
+                                    Button(action: {
+                                        merchant = brand.id
+                                        if title.trimmingCharacters(in: .whitespaces).isEmpty ||
+                                            catalogBrands.map({ $0.name }).contains(title) {
+                                            title = brand.name
+                                        }
+                                    }) {
+                                        HStack(spacing: 4) {
+                                            SupermarketLogoView(brand: brand, size: 24)
+                                            Text(brand.name)
+                                                .font(.caption.weight(.medium))
+                                        }
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 20)
+                                                .stroke(merchant == brand.id ? Color(hex: brand.colorHex) : Color.gray, lineWidth: 2)
+                                                .background(Color.white)
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                                Button(action: {
+                                    merchant = nil
+                                    title = "Otro"
+                                }) {
+                                    HStack(spacing: 4) {
+                                        Text("Otro")
+                                            .font(.caption.weight(.medium))
+                                            .foregroundColor(.secondary)
+                                        Spacer()
+                                    }
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 20)
+                                            .stroke(Color.gray, lineWidth: 2)
+                                            .background(Color.white)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                }
+            }
+            .onChange(of: category) { _, newCategory in
+                if let merchant = merchant,
+                   !SupermarketCatalog.brands(for: newCategory).map({ $0.id }).contains(merchant) {
+                    self.merchant = nil
+                }
             }
             .navigationTitle(editing != nil ? "Editar compra" : "Nueva compra")
             .navigationBarTitleDisplayMode(.inline)
@@ -213,6 +278,7 @@ private struct ExpenseFormSheet: View {
             amount: amount,
             category: category,
             date: AppFormatters.isoDateString(from: date),
+            merchant: merchant,
             memberId: editing?.memberId,
             isShared: isShared
         )

@@ -126,6 +126,7 @@ struct FixedExpense: Codable, Identifiable, Sendable {
     var remainingOverride: Double?
     var isActive: Bool
     var notes: String?
+    var bank: String?
     var monthlyEquivalent: Double
     var nextBillingDate: String
     var daysUntil: Int
@@ -144,6 +145,7 @@ struct FixedExpense: Codable, Identifiable, Sendable {
         case totalAmount = "total_amount"
         case remainingOverride = "remaining_override"
         case isActive = "is_active"
+        case bank
         case monthlyEquivalent = "monthly_equivalent"
         case nextBillingDate = "next_billing_date"
         case daysUntil = "days_until"
@@ -159,12 +161,13 @@ struct VariableExpense: Codable, Identifiable, Sendable {
     var amount: Double
     var category: String
     var date: String
+    var merchant: String?
     var memberId: Int?
     var isShared: Bool
     var notes: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, amount, category, date, notes
+        case id, title, amount, category, date, merchant, notes
         case memberId = "member_id"
         case isShared = "is_shared"
     }
@@ -279,6 +282,7 @@ struct CreateFixedExpensePayload: Encodable, Sendable {
     let startDate: String?
     let endDate: String?
     let totalAmount: Double?
+    let bank: String?
 
     enum CodingKeys: String, CodingKey {
         case name, category, amount, frequency
@@ -290,6 +294,7 @@ struct CreateFixedExpensePayload: Encodable, Sendable {
         case startDate = "start_date"
         case endDate = "end_date"
         case totalAmount = "total_amount"
+        case bank
     }
 }
 
@@ -299,11 +304,12 @@ struct CreateVariableExpensePayload: Encodable, Sendable {
     let amount: Double
     let category: String
     let date: String
+    let merchant: String?
     let memberId: Int?
     let isShared: Bool
 
     enum CodingKeys: String, CodingKey {
-        case title, amount, category, date, isShared
+        case title, amount, category, date, merchant, isShared
         case listId = "list_id"
         case memberId = "member_id"
     }
