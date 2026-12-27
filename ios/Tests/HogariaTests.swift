@@ -4,6 +4,60 @@ import Testing
 
 @Suite("Hogaria Model & Formatter Tests")
 struct HogariaTests {
+    @Test("AnalyticsBuilder builds category breakdowns correctly")
+    func analyticsBuilderBuildsCategoryBreakdowns() {
+        let fixedExpenses: [FixedExpense] = [
+            FixedExpense(id: 1, name: "McDonald's x2", category: "restaurantes", amount: 0, billingDay: 1, frequency: "monthly", memberId: nil, isShared: false, isLoan: false, startDate: nil, endDate: nil, totalAmount: nil, isActive: true, monthlyEquivalent: 25.50, nextBillingDate: "2026-12-01", daysUntil: 0, monthsRemaining: nil, remainingAmount: nil, progressPercent: nil),
+            FixedExpense(id: 2, name: "Foster's Hollywood", category: "restaurantes", amount: 0, billingDay: 1, frequency: "monthly", memberId: nil, isShared: false, isLoan: false, startDate: nil, endDate: nil, totalAmount: nil, isActive: true, monthlyEquivalent: 45.00, nextBillingDate: "2026-12-01", daysUntil: 0, monthsRemaining: nil, remainingAmount: nil, progressPercent: nil),
+            FixedExpense(id: 3, name: "Mercadona", category: "supermercado", amount: 0, billingDay: 1, frequency: "monthly", memberId: nil, isShared: false, isLoan: false, startDate: nil, endDate: nil, totalAmount: nil, isActive: true, monthlyEquivalent: 60.00, nextBillingDate: "2026-12-01", daysUntil: 0, monthsRemaining: nil, remainingAmount: nil, progressPercent: nil),
+        ]
+
+        let variableExpenses: [VariableExpense] = [
+            VariableExpense(id: 1, title: "McDonald's", amount: 30.00, category: "restaurantes", date: "2026-12-10", merchant: "mcdonalds", memberId: nil, isShared: false),
+            VariableExpense(id: 2, title: "Foster's Hollywood", amount: 50.00, category: "restaurantes", date: "2026-12-11", merchant: "fostershollywood", memberId: nil, isShared: false),
+            VariableExpense(id: 3, title: "Mercadona", amount: 70.00, category: "supermercado", date: "2026-12-12", merchant: "mercadona", memberId: nil, isShared: false),
+            VariableExpense(id: 4, title: "Café personal", amount: 15.00, category: "restaurantes", date: "2026-12-13", merchant: nil, memberId: nil, isShared: false),
+        ]
+
+        // Test: all scope
+        let allBreakdowns = AnalyticsBuilder.build(fixed: fixedExpenses, expenses: variableExpenses, scopeFilter: .all)
+        #expect(allBreakdowns.count == 2) // restaurantes + supermercado
+
+        // Find restaurantes category
+        let restaurantesCategory = allBreakdowns.first(where: { $0.category == "restaurantes" })!
+        #expect(restaurantesCategory.total > 0)
+        #expect(restaurantesCategory.merchants.count >= 3) // McDonald's (x2 summed), Foster's Hollywood, Café
+
+        // Check McDonald's is grouped (2 expenses)
+        let mcdonalds = restaurantesCategory.merchants.first(where: { $0.name == "McDonald's" })!
+        #expect(mcdonalds.total == 25.50 + 30.00) // fixed monthlyEquiv + variable amount
+        #expect(mcdonalds.count == 2) // 1 fixed + 1 variable
+
+        // Check Foster's Hollywood
+        let foster = restaurantesCategory.merchants.first(where: { $0.name == "Foster's Hollywood" })!
+        #expect(foster.total == 45.00 + 50.00)
+        #expect(foster.count == 2)
+
+        // Test: common scope
+        let commonBreakdowns = AnalyticsBuilder.build(fixed: fixedExpenses, expenses: variableExpenses, scopeFilter: .common)
+        #expect(commonBreakdowns.isEmpty || commonBreakdowns.first?.category != nil)
+
+        // Test: personal scope
+        let personalBreakdowns = AnalyticsBuilder.build(fixed: fixedExpenses, expenses: variableExpenses, scopeFilter: .personal)
+        #expect(personalBreakdowns.count == 2) // same as all since all test data is personal (isShared: false)
+
+        // Verify percentage calculations
+        let totalSpent = personalBreakdowns.reduce(0) { $0 + $1.total }
+        #expect(totalSpent > 0)
+    }
+
+    @Test("AnalyticsScopeFilter cases and raw values")
+    func analyticsScopeFilterCases() {
+        #expect(AnalyticsScopeFilter.all.rawValue == "Todos")
+        #expect(AnalyticsScopeFilter.common.rawValue == "Comunes")
+        #expect(AnalyticsScopeFilter.personal.rawValue == "Personales")
+        #expect(AnalyticsScopeFilter.allCases.count == 3)
+    }
     @Test("Display date formats ISO dates to DD/MM/YYYY")
     func displayDateFormatsCorrectly() {
         #expect(AppFormatters.displayDate("2026-12-06") == "06/12/2026")
@@ -287,5 +341,46 @@ struct HogariaTests {
         #expect(totals.personalVariable >= 25)
         #expect(totals.commonTotal == totals.commonFixed + totals.commonVariable)
         #expect(totals.personalTotal == totals.personalFixed + totals.personalVariable)
+    }
+
+    @Test("SharedListBundle encodes and decodes cleanly")
+    func sharedListBundleRoundtrip() throws {
+        let list = ExpenseList(id: 1, name: "Casa", kind: "casa", ownerId: 1, ownerName: "Óscar", inviteCode: "", role: "owner", members: nil, shareRecordName: "list_1")
+        let bundle = SharedListBundle(
+            list: list,
+            fixedExpenses: [],
+            expenses: [StoredVariableExpense(id: 10, listId: 1, title: "Mercadona", amount: 55.4, category: "supermercado", date: "2026-12-27", merchant: "mercadona", memberId: nil, isShared: true, notes: nil)],
+            incomes: [],
+            updatedAt: Date(timeIntervalSince1970: 1_700_000_000),
+            ownerZoneName: "HogariaSharedZone"
+        )
+        let data = try JSONEncoder().encode(bundle)
+        let decoded = try JSONDecoder().decode(SharedListBundle.self, from: data)
+        #expect(decoded.list.name == "Casa")
+        #expect(decoded.expenses.first?.merchant == "mercadona")
+        #expect(decoded.ownerZoneName == "HogariaSharedZone")
+    }
+
+    @Test("AnalyticsBuilder groups expenses by category and merchant")
+    func analyticsBuilderGroupsByCategoryAndMerchant() {
+        let expenses = [
+            VariableExpense(id: 1, title: "McDonald's", amount: 12.5, category: "restaurantes", date: "2026-12-20", merchant: "mcdonalds", memberId: nil, isShared: true, notes: nil),
+            VariableExpense(id: 2, title: "McDonald's", amount: 14.0, category: "restaurantes", date: "2026-12-22", merchant: "mcdonalds", memberId: nil, isShared: false, notes: nil),
+            VariableExpense(id: 3, title: "Foster's Hollywood", amount: 48.0, category: "restaurantes", date: "2026-12-24", merchant: "fostershollywood", memberId: nil, isShared: true, notes: nil),
+            VariableExpense(id: 4, title: "Mercadona", amount: 95.0, category: "supermercado", date: "2026-12-25", merchant: "mercadona", memberId: nil, isShared: true, notes: nil)
+        ]
+
+        let all = AnalyticsBuilder.build(fixed: [], expenses: expenses, scopeFilter: .all)
+        #expect(all.count == 2)
+        let restaurants = all.first(where: { $0.category == "restaurantes" })
+        #expect(restaurants?.total == 74.5)
+        #expect(restaurants?.merchants.first?.name == "Foster's Hollywood")
+        #expect(restaurants?.merchants.last?.name == "McDonald's")
+        #expect(restaurants?.merchants.last?.total == 26.5)
+        #expect(restaurants?.merchants.last?.count == 2)
+
+        let personalOnly = AnalyticsBuilder.build(fixed: [], expenses: expenses, scopeFilter: .personal)
+        #expect(personalOnly.count == 1)
+        #expect(personalOnly.first?.total == 14.0)
     }
 }

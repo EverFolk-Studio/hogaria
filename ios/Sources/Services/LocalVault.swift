@@ -63,6 +63,15 @@ struct StoredIncome: Codable, Sendable {
     var isRecurring: Bool
 }
 
+struct SharedListBundle: Codable, Sendable {
+    var list: ExpenseList
+    var fixedExpenses: [StoredFixedExpense]
+    var expenses: [StoredVariableExpense]
+    var incomes: [StoredIncome]
+    var updatedAt: Date
+    var ownerZoneName: String? = nil
+}
+
 struct LocalHogariaData: Codable, Sendable {
     var nextId: Int
     var accounts: [LocalAccount] = []

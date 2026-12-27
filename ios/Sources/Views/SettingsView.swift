@@ -58,6 +58,11 @@ struct SettingsView: View {
                         Task { await store.syncWithCloud() }
                     }
                     .disabled(store.isSyncingCloud)
+                    Button {
+                        Task { await store.shareActiveList() }
+                    } label: {
+                        Label("Compartir lista actual con iCloud", systemImage: "person.badge.plus")
+                    }
                 }
 
                 Section("Información y Privacidad") {

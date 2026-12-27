@@ -43,16 +43,18 @@ struct ExpenseList: Codable, Identifiable, Sendable, Hashable {
     let inviteCode: String
     let role: String?
     let members: [ListMemberInfo]?
+    var shareRecordName: String?
 
     enum CodingKeys: String, CodingKey {
         case id, name, kind, role, members
         case ownerId = "owner_id"
         case ownerName = "owner_name"
         case inviteCode = "invite_code"
+        case shareRecordName = "share_record_name"
     }
 
-    static func == (lhs: ExpenseList, rhs: ExpenseList) -> Bool { lhs.id == rhs.id }
-    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    static func == (lhs: ExpenseList, rhs: ExpenseList) -> Bool { lhs.id == rhs.id && lhs.shareRecordName == rhs.shareRecordName }
+    func hash(into hasher: inout Hasher) { hasher.combine(id); hasher.combine(shareRecordName) }
 
     var appScope: AppScope {
         kind == "invernadero" ? .invernadero : .casa

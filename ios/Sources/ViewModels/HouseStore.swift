@@ -1,3 +1,4 @@
+import CloudKit
 import Foundation
 import Observation
 
@@ -26,6 +27,9 @@ final class HouseStore {
 
     var iCloudStatus: String = "Local"
     var isSyncingCloud = false
+    var sharedBundles: [SharedListBundle] = []
+    var shareSheetItem: ShareSheetItem?
+    var shareErrorMessage: String?
 
     var isCloudSyncEnabled: Bool {
         didSet { UserDefaults.standard.set(isCloudSyncEnabled, forKey: "hogaria_icloud_enabled") }
@@ -152,11 +156,42 @@ final class HouseStore {
             await LocalHogariaVault.shared.save(vault)
             await refreshAll()
             iCloudStatus = "Sincronizado"
-            return
+        } else {
+            iCloudStatus = await CloudSyncService.shared.pushVault(vault)
+            await refreshAll()
         }
 
-        iCloudStatus = await CloudSyncService.shared.pushVault(vault)
+        await reloadSharedLists()
+    }
+
+    func reloadSharedLists() async {
+        let fetched = await CloudSyncService.shared.fetchSharedLists()
+        sharedBundles = fetched
+        let ownedIds = Set(vault.lists.map(\.id))
+        let externalLists = fetched.map(\.list).filter { !ownedIds.contains($0.id) }
+        lists = vault.lists + externalLists
+        if selectedListId == nil || !lists.contains(where: { $0.id == selectedListId }) {
+            selectedListId = lists.first?.id
+        }
         await refreshAll()
+    }
+
+    func shareActiveList() async {
+        guard let list = activeList else { return }
+        shareErrorMessage = nil
+        let bundle = SharedListBundle(
+            list: list,
+            fixedExpenses: vault.fixedExpenses.filter { $0.listId == list.id },
+            expenses: vault.expenses.filter { $0.listId == list.id },
+            incomes: vault.incomes.filter { $0.listId == list.id },
+            updatedAt: Date()
+        )
+        do {
+            let (share, container) = try await CloudSyncService.shared.prepareShare(for: bundle)
+            shareSheetItem = ShareSheetItem(share: share, container: container)
+        } catch {
+            shareErrorMessage = error.localizedDescription
+        }
     }
 
     func invite(email: String) async -> Bool { false }
@@ -209,10 +244,15 @@ final class HouseStore {
         errorMessage = nil
         defer { isLoading = false }
 
-        let listFixed = vault.fixedExpenses
+        let sharedBundle = sharedBundles.first(where: { $0.list.id == listId && !vault.lists.contains(where: { $0.id == listId }) })
+        let sourceFixed = sharedBundle?.fixedExpenses ?? vault.fixedExpenses
+        let sourceExpenses = sharedBundle?.expenses ?? vault.expenses
+        let sourceIncomes = sharedBundle?.incomes ?? vault.incomes
+
+        let listFixed = sourceFixed
             .filter { $0.listId == listId && $0.isActive }
             .map { makeFixedExpense($0) }
-        let listExpenses = vault.expenses
+        let listExpenses = sourceExpenses
             .filter { $0.listId == listId && $0.date.hasPrefix(selectedMonth) }
             .sorted { $0.date > $1.date }
             .map {
@@ -228,7 +268,7 @@ final class HouseStore {
                     notes: $0.notes
                 )
             }
-        let listIncomes = vault.incomes
+        let listIncomes = sourceIncomes
             .filter { $0.listId == listId && ($0.isRecurring || $0.month == selectedMonth) }
             .map {
                 Income(

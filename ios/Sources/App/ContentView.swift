@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @Environment(HouseStore.self) private var store
     @State private var selectedTab: Int = UserDefaults.standard.integer(forKey: "demoTab")
+    @State private var showingSettings = false
 
     var body: some View {
         @Bindable var bindableStore = store
@@ -24,9 +25,21 @@ struct ContentView: View {
 
                     Spacer()
 
-                    Text("Modo Local")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                    Button {
+                        Task { await store.shareActiveList() }
+                    } label: {
+                        Image(systemName: "person.badge.plus")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .accessibilityLabel("Compartir lista con iCloud")
+
+                    Button {
+                        showingSettings = true
+                    } label: {
+                        Image(systemName: "gearshape.fill")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .accessibilityLabel("Ingresos y Ajustes")
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
@@ -51,15 +64,32 @@ struct ContentView: View {
                             }
                             .tag(2)
 
-                        SettingsView()
+                        CategoriesAnalyticsView()
                             .tabItem {
-                                Label("Ingresos", systemImage: "eurosign.circle.fill")
+                                Label("Análisis", systemImage: "chart.pie.fill")
                             }
                             .tag(3)
                     }
                 .tint(AppTheme.accent(for: store.selectedScope))
                 }
         .fontDesign(.rounded)
+        .sheet(item: $bindableStore.shareSheetItem) { item in
+            CloudSharingSheet(share: item.share, container: item.container)
+        }
+        .sheet(isPresented: $showingSettings) {
+            SettingsView()
+        }
+        .alert("Compartir con iCloud", isPresented: Binding(
+            get: { store.shareErrorMessage != nil },
+            set: { if !$0 { store.shareErrorMessage = nil } }
+        )) {
+            Button("Aceptar", role: .cancel) { store.shareErrorMessage = nil }
+        } message: {
+            Text(store.shareErrorMessage ?? "")
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .hogariaDidAcceptCloudKitShare)) { _ in
+            Task { await store.reloadSharedLists() }
+        }
         .task {
             await store.restoreSession()
         }
