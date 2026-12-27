@@ -79,7 +79,7 @@ struct DashboardView: View {
                                     ForEach(summary.loans) { loan in
                                         HStack(alignment: .center, spacing: 6) {
                                             if let brand = SupermarketCatalog.brand(for: loan.bank ?? loan.name) {
-                                                SupermarketLogoView(brand: brand, size: 28)
+                                                SupermarketLogoView(brand: brand, size: 34)
                                             }
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(loan.name).font(.subheadline.weight(.bold))
@@ -116,7 +116,7 @@ struct DashboardView: View {
                                     ForEach(indefiniteBills) { bill in
                                         HStack(alignment: .center, spacing: 6) {
                                             if let brand = SupermarketCatalog.brand(for: bill.bank ?? bill.name) {
-                                                SupermarketLogoView(brand: brand, size: 28)
+                                                SupermarketLogoView(brand: brand, size: 34)
                                             }
                                             VStack(alignment: .leading, spacing: 2) {
                                                 HStack(spacing: 6) {
@@ -151,7 +151,7 @@ struct DashboardView: View {
                                     ForEach(recentPurchases) { item in
                                         HStack {
                                             if let brand = SupermarketCatalog.brand(for: item.merchant ?? item.title) {
-                                                SupermarketLogoView(brand: brand, size: 20)
+                                                SupermarketLogoView(brand: brand, size: 34)
                                             }
                                             VStack(alignment: .leading, spacing: 2) {
                                                 HStack(spacing: 6) {

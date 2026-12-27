@@ -59,7 +59,7 @@ struct ExpensesView: View {
                         } label: {
                             HStack {
                                 if let brand = SupermarketCatalog.brand(for: item.merchant ?? item.title) {
-                                    SupermarketLogoView(brand: brand, size: 20)
+                                    SupermarketLogoView(brand: brand, size: 38)
                                 }
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack(spacing: 6) {
@@ -194,53 +194,22 @@ private struct ExpenseFormSheet: View {
                 if !catalogBrands.isEmpty {
                     let sectionTitle = category == "supermercado" ? "Supermercado" : "Restaurante"
                     Section(sectionTitle) {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(catalogBrands) { brand in
-                                    Button(action: {
-                                        merchant = brand.id
-                                        if title.trimmingCharacters(in: .whitespaces).isEmpty ||
-                                            catalogBrands.map({ $0.name }).contains(title) {
-                                            title = brand.name
-                                        }
-                                    }) {
-                                        HStack(spacing: 4) {
-                                            SupermarketLogoView(brand: brand, size: 24)
-                                            Text(brand.name)
-                                                .font(.caption.weight(.medium))
-                                        }
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 20)
-                                                .stroke(merchant == brand.id ? Color(hex: brand.colorHex) : Color.gray, lineWidth: 2)
-                                                .background(Color.white)
-                                        )
-                                    }
-                                    .buttonStyle(.plain)
+                        BrandPickerStrip(
+                            brands: catalogBrands,
+                            selectedBrandId: $merchant,
+                            onSelectBrand: { brand in
+                                if title.trimmingCharacters(in: .whitespaces).isEmpty ||
+                                    catalogBrands.map(\.name).contains(title) ||
+                                    title == "Otro" {
+                                    title = brand.name
                                 }
-                                Button(action: {
-                                    merchant = nil
-                                    title = "Otro"
-                                }) {
-                                    HStack(spacing: 4) {
-                                        Text("Otro")
-                                            .font(.caption.weight(.medium))
-                                            .foregroundColor(.secondary)
-                                        Spacer()
-                                    }
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 6)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 20)
-                                            .stroke(Color.gray, lineWidth: 2)
-                                            .background(Color.white)
-                                    )
+                            },
+                            onClearBrand: {
+                                if catalogBrands.map(\.name).contains(title) {
+                                    title = ""
                                 }
-                                .buttonStyle(.plain)
                             }
-                            .padding(.vertical, 4)
-                        }
+                        )
                     }
                 }
             }

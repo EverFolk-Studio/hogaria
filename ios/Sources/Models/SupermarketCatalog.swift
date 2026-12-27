@@ -128,43 +128,128 @@ static let allBrands: [SupermarketBrand] = brands + restaurantBrands + bankBrand
 
 struct SupermarketLogoView: View {
     let brand: SupermarketBrand
-    var size: CGFloat = 30
+    var size: CGFloat = 38
 
     var body: some View {
-        ZStack(alignment: .center) {
-            // AsyncImage for the favicon
-            AsyncImage(url: URL(string: "https://www.google.com/s2/favicons?domain=\(brand.domain)&sz=128")) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFit()
-                        .padding(3)
-                case .failure:
-                    fallbackRectangle
-                case .empty:
-                    fallbackRectangle
-                @unknown default:
-                    fallbackRectangle
-                }
+        AsyncImage(url: URL(string: "https://www.google.com/s2/favicons?domain=\(brand.domain)&sz=128")) { phase in
+            switch phase {
+            case .success(let image):
+                image
+                    .resizable()
+                    .scaledToFit()
+                    .padding(size * 0.14)
+                    .frame(width: size, height: size)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                            .stroke(Color.primary.opacity(0.10), lineWidth: 1)
+                    )
+            case .failure, .empty:
+                fallbackBadge
+            @unknown default:
+                fallbackBadge
             }
-            // Initials overlay during loading or on failure
-            Text(brand.initials)
-                .font(.system(size: size * 0.4, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
         }
         .frame(width: size, height: size)
-        .background(WhiteRoundedRectangle(size: size))
     }
 
-    private var fallbackRectangle: some View {
-        RoundedRectangle(cornerRadius: size * 0.26)
+    private var fallbackBadge: some View {
+        RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
             .fill(Color(hex: brand.colorHex))
             .overlay(
-                RoundedRectangle(cornerRadius: size * 0.26)
-                    .stroke(Color.white, lineWidth: 1)
+                Text(brand.initials)
+                    .font(.system(size: size * 0.36, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .minimumScaleFactor(0.6)
+                    .lineLimit(1)
             )
-            .padding(3)
+            .overlay(
+                RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)
+                    .stroke(Color.white.opacity(0.25), lineWidth: 1)
+            )
+    }
+}
+
+struct BrandPickerStrip: View {
+    let brands: [SupermarketBrand]
+    @Binding var selectedBrandId: String?
+    var onSelectBrand: (SupermarketBrand) -> Void
+    var onClearBrand: () -> Void
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(brands) { brand in
+                    let isSelected = selectedBrandId == brand.id
+                    Button {
+                        selectedBrandId = brand.id
+                        onSelectBrand(brand)
+                    } label: {
+                        VStack(spacing: 6) {
+                            SupermarketLogoView(brand: brand, size: 46)
+                            Text(brand.name)
+                                .font(.caption2.weight(isSelected ? .bold : .medium))
+                                .foregroundStyle(isSelected ? Color.accentColor : Color.primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        .frame(width: 78, height: 80)
+                        .padding(.horizontal, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(isSelected ? Color.accentColor.opacity(0.14) : Color(uiColor: .secondarySystemGroupedBackground))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(isSelected ? Color.accentColor : Color.primary.opacity(0.08), lineWidth: isSelected ? 2 : 1)
+                        )
+                        .overlay(alignment: .topTrailing) {
+                            if isSelected {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(Color.accentColor)
+                                    .background(Circle().fill(Color(uiColor: .systemBackground)))
+                                    .offset(x: -4, y: 4)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                let isOtherSelected = selectedBrandId == nil
+                Button {
+                    selectedBrandId = nil
+                    onClearBrand()
+                } label: {
+                    VStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 11, style: .continuous)
+                            .fill(Color.secondary.opacity(0.12))
+                            .frame(width: 46, height: 46)
+                            .overlay(
+                                Image(systemName: "ellipsis")
+                                    .font(.title3.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                            )
+                        Text("Otro")
+                            .font(.caption2.weight(isOtherSelected ? .bold : .medium))
+                            .foregroundStyle(isOtherSelected ? Color.accentColor : Color.secondary)
+                    }
+                    .frame(width: 78, height: 80)
+                    .padding(.horizontal, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(isOtherSelected ? Color.accentColor.opacity(0.10) : Color(uiColor: .secondarySystemGroupedBackground))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(isOtherSelected ? Color.accentColor : Color.primary.opacity(0.08), lineWidth: isOtherSelected ? 1.5 : 1)
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            .padding(.vertical, 4)
+        }
+        .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
     }
 }
 

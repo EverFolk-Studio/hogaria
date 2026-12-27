@@ -65,7 +65,7 @@ struct FixedLoansView: View {
                             } label: {
                                 HStack(alignment: .center, spacing: 6) {
                                     if let brand = SupermarketCatalog.brand(for: loan.bank ?? loan.name) {
-                                        SupermarketLogoView(brand: brand, size: 28)
+                                        SupermarketLogoView(brand: brand, size: 36)
                                     }
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(loan.name).font(.headline)
@@ -107,7 +107,7 @@ struct FixedLoansView: View {
                             } label: {
                                 HStack(alignment: .center, spacing: 6) {
                                     if let brand = SupermarketCatalog.brand(for: bill.bank ?? bill.name) {
-                                        SupermarketLogoView(brand: brand, size: 28)
+                                        SupermarketLogoView(brand: brand, size: 36)
                                     }
                                     VStack(alignment: .leading, spacing: 2) {
                                         HStack(spacing: 6) {
@@ -295,81 +295,36 @@ private struct FixedExpenseFormSheet: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                }
 
-                    // Banco / Entidad selector for hipotecas, préstamos, suministro y suscripciones
-                    if isLoan || category == "hipoteca" || category == "prestamo" || category == "suministros" || category == "suscripciones" {
-                        Section(category == "suscripciones" ? "Suscripción" : category == "suministros" ? "Compañía / Suministro" : "Banco / Entidad") {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 8) {
-                                    if category == "suscripciones" {
-                                        ForEach(SupermarketCatalog.subscriptionBrands) { brand in
-                                            SupermarketLogoView(brand: brand, size: 28)
-                                                .onTapGesture {
-                                                    bank = brand.id
-                                                    if name.isEmpty {
-                                                        name = "Suscripción \(brand.name)"
-                                                    }
-                                                }
-                                                .contextMenu {
-                                                    Button("Otro") {
-                                                        bank = nil
-                                                        name = ""
-                                                    }
-                                                }
-                                        }
-                                    } else if category == "suministros" {
-                                        ForEach(SupermarketCatalog.utilityBrands) { brand in
-                                            SupermarketLogoView(brand: brand, size: 28)
-                                                .onTapGesture {
-                                                    bank = brand.id
-                                                    if name.isEmpty {
-                                                        name = "Suministro \(brand.name)"
-                                                    }
-                                                }
-                                                .contextMenu {
-                                                    Button("Otro") {
-                                                        bank = nil
-                                                        name = ""
-                                                    }
-                                                }
-                                        }
+                if isLoan || category == "hipoteca" || category == "prestamo" || category == "suministros" || category == "suscripciones" {
+                    let sectionTitle = category == "suscripciones"
+                        ? "Suscripción"
+                        : (category == "suministros" ? "Compañía / Suministro" : "Banco / Entidad")
+                    let availableBrands = category == "suscripciones"
+                        ? SupermarketCatalog.subscriptionBrands
+                        : (category == "suministros" ? SupermarketCatalog.utilityBrands : SupermarketCatalog.bankBrands)
+
+                    Section(sectionTitle) {
+                        BrandPickerStrip(
+                            brands: availableBrands,
+                            selectedBrandId: $bank,
+                            onSelectBrand: { brand in
+                                if name.trimmingCharacters(in: .whitespaces).isEmpty ||
+                                    availableBrands.contains(where: { name.localizedStandardContains($0.name) }) {
+                                    if category == "hipoteca" {
+                                        name = "Hipoteca \(brand.name)"
                                     } else {
-                                        ForEach(SupermarketCatalog.bankBrands) { brand in
-                                            SupermarketLogoView(brand: brand, size: 28)
-                                                .onTapGesture {
-                                                    bank = brand.id
-                                                    if name.isEmpty {
-                                                        name = category == "hipoteca" ? "Hipoteca \(brand.name)" : brand.name
-                                                    }
-                                                }
-                                                .contextMenu {
-                                                    Button("Otro") {
-                                                        bank = nil
-                                                        name = ""
-                                                    }
-                                                }
-                                        }
-                                        // "Otro" chip
-                                        Button {
-                                            bank = nil
-                                            name = ""
-                                        } label: {
-                                            HStack(spacing: 6) {
-                                                Image(systemName: "questionmark.circle")
-                                                Text("Otro")
-                                            }
-                                            .font(.system(size: 12, weight: .medium))
-                                            .foregroundColor(.secondary)
-                                            .padding(.horizontal, 12)
-                                            .padding(.vertical, 6)
-                                            .background(Color.secondary.opacity(0.15), in: Capsule())
-                                        }
-                                        .buttonStyle(.plain)
+                                        name = brand.name
                                     }
                                 }
-                                .padding(.vertical, 4)
+                            },
+                            onClearBrand: {
+                                if availableBrands.contains(where: { name.localizedStandardContains($0.name) }) {
+                                    name = ""
+                                }
                             }
-                        }
+                        )
                     }
                 }
             }
