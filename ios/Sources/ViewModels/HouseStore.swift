@@ -341,6 +341,7 @@ final class HouseStore {
             category: payload.category,
             amount: payload.amount,
             billingDay: payload.billingDay,
+            billingMonth: payload.billingMonth,
             frequency: payload.frequency,
             memberId: payload.memberId,
             isShared: payload.isShared,
@@ -350,7 +351,7 @@ final class HouseStore {
             totalAmount: payload.totalAmount,
             remainingOverride: nil,
             isActive: true,
-            notes: nil,
+            notes: payload.notes,
             bank: payload.bank
         )
         vault.fixedExpenses.append(item)
@@ -378,7 +379,7 @@ final class HouseStore {
             merchant: payload.merchant,
             memberId: payload.memberId,
             isShared: payload.isShared,
-            notes: nil
+            notes: payload.notes
         )
         vault.expenses.append(item)
         await LocalHogariaVault.shared.save(vault)
@@ -399,14 +400,17 @@ final class HouseStore {
             updated.category = payload.category
             updated.amount = payload.amount
             updated.billingDay = payload.billingDay
+            updated.billingMonth = payload.billingMonth
             updated.frequency = payload.frequency
             updated.memberId = payload.memberId
             updated.isShared = payload.isShared
+            updated.notes = payload.notes
             updated.isLoan = payload.isLoan
             updated.startDate = payload.startDate
             updated.endDate = payload.endDate
             updated.totalAmount = payload.totalAmount
             updated.bank = payload.bank
+            updated.notes = payload.notes
             vault.fixedExpenses[index] = updated
             await LocalHogariaVault.shared.save(vault)
             await refreshAll()
@@ -425,6 +429,7 @@ final class HouseStore {
             updated.merchant = payload.merchant
             updated.memberId = payload.memberId
             updated.isShared = payload.isShared
+            updated.notes = payload.notes
             vault.expenses[index] = updated
             await LocalHogariaVault.shared.save(vault)
             await refreshAll()
@@ -474,10 +479,45 @@ final class HouseStore {
         let now = Date()
         let todayStart = cal.startOfDay(for: now)
         let comps = cal.dateComponents([.year, .month], from: todayStart)
-        var targetComps = DateComponents(year: comps.year, month: comps.month, day: min(max(1, s.billingDay), 28))
-        var nextDate = cal.date(from: targetComps) ?? todayStart
-        if nextDate < todayStart {
-            nextDate = cal.date(byAdding: .month, value: 1, to: nextDate) ?? nextDate
+        let stepMonths: Int
+        switch s.frequency {
+        case "bimonthly": stepMonths = 2
+        case "quarterly": stepMonths = 3
+        case "semiannual": stepMonths = 6
+        case "annual": stepMonths = 12
+        default: stepMonths = 1
+        }
+
+        func clampedDate(year: Int, month: Int, day: Int) -> Date {
+            let baseComps = DateComponents(year: year, month: month, day: 1)
+            let base = cal.date(from: baseComps) ?? todayStart
+            let maxDay = cal.range(of: .day, in: .month, for: base)?.count ?? 28
+            let target = DateComponents(year: year, month: month, day: min(max(1, day), maxDay))
+            return cal.date(from: target) ?? base
+        }
+
+        var nextDate: Date
+        if stepMonths == 1 {
+            let y = comps.year ?? 2026
+            let m = comps.month ?? 1
+            nextDate = clampedDate(year: y, month: m, day: s.billingDay)
+            if nextDate < todayStart {
+                let nextMonthDate = cal.date(byAdding: .month, value: 1, to: nextDate) ?? nextDate
+                let nmComps = cal.dateComponents([.year, .month], from: nextMonthDate)
+                nextDate = clampedDate(year: nmComps.year ?? y, month: nmComps.month ?? m, day: s.billingDay)
+            }
+        } else {
+            let currentYear = comps.year ?? 2026
+            let anchorMonth = min(max(1, s.billingMonth ?? (comps.month ?? 1)), 12)
+            var candidate = clampedDate(year: currentYear - 1, month: anchorMonth, day: s.billingDay)
+            var guardCount = 0
+            while candidate < todayStart && guardCount < 48 {
+                let nextMonthBase = cal.date(byAdding: .month, value: stepMonths, to: candidate) ?? candidate
+                let nmComps = cal.dateComponents([.year, .month], from: nextMonthBase)
+                candidate = clampedDate(year: nmComps.year ?? currentYear, month: nmComps.month ?? anchorMonth, day: s.billingDay)
+                guardCount += 1
+            }
+            nextDate = candidate
         }
         let daysUntil = cal.dateComponents([.day], from: todayStart, to: nextDate).day ?? 0
 
@@ -510,6 +550,7 @@ final class HouseStore {
             category: s.category,
             amount: s.amount,
             billingDay: s.billingDay,
+            billingMonth: s.billingMonth,
             frequency: s.frequency,
             memberId: s.memberId,
             isShared: s.isShared,

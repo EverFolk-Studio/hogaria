@@ -118,6 +118,7 @@ struct FixedExpense: Codable, Identifiable, Sendable {
     var category: String
     var amount: Double
     var billingDay: Int
+    var billingMonth: Int? = nil
     var frequency: String
     var memberId: Int?
     var isShared: Bool
@@ -139,6 +140,7 @@ struct FixedExpense: Codable, Identifiable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, name, category, amount, frequency, notes
         case billingDay = "billing_day"
+        case billingMonth = "billing_month"
         case memberId = "member_id"
         case isShared = "is_shared"
         case isLoan = "is_loan"
@@ -277,6 +279,7 @@ struct CreateFixedExpensePayload: Encodable, Sendable {
     let category: String
     let amount: Double
     let billingDay: Int
+    var billingMonth: Int? = nil
     let frequency: String
     let memberId: Int?
     let isShared: Bool
@@ -285,11 +288,13 @@ struct CreateFixedExpensePayload: Encodable, Sendable {
     let endDate: String?
     let totalAmount: Double?
     let bank: String?
+    var notes: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case name, category, amount, frequency
+        case name, category, amount, frequency, notes
         case listId = "list_id"
         case billingDay = "billing_day"
+        case billingMonth = "billing_month"
         case memberId = "member_id"
         case isShared = "is_shared"
         case isLoan = "is_loan"
@@ -309,9 +314,10 @@ struct CreateVariableExpensePayload: Encodable, Sendable {
     let merchant: String?
     let memberId: Int?
     let isShared: Bool
+    var notes: String? = nil
 
     enum CodingKeys: String, CodingKey {
-        case title, amount, category, date, merchant, isShared
+        case title, amount, category, date, merchant, isShared, notes
         case listId = "list_id"
         case memberId = "member_id"
     }

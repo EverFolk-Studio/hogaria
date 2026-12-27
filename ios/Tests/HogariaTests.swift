@@ -159,10 +159,10 @@ struct HogariaTests {
         #expect(decoded.personalTotal == 470)
     }
 
-    @Test("SupermarketCatalog has 15 bank brands for hipotecas/prestamos")
+    @Test("SupermarketCatalog has 16 bank brands for hipotecas/prestamos")
     func bankBrandsCount() {
         let banks = SupermarketCatalog.bankBrands
-        #expect(banks.count == 15)
+        #expect(banks.count == 16)
 
         let ids = Set(banks.map { $0.id })
         #expect(ids.contains("bbva"))
@@ -180,6 +180,7 @@ struct HogariaTests {
         #expect(ids.contains("revolut"))
         #expect(ids.contains("n26"))
         #expect(ids.contains("unicaja"))
+        #expect(ids.contains("deutschebank"))
     }
 
     @Test("SupermarketCatalog.brand matches bank IDs for hipotecas/prestamos")
@@ -199,6 +200,7 @@ struct HogariaTests {
         #expect(SupermarketCatalog.brand(for: "revolut")?.id == "revolut")
         #expect(SupermarketCatalog.brand(for: "n26")?.id == "n26")
         #expect(SupermarketCatalog.brand(for: "unicaja")?.id == "unicaja")
+        #expect(SupermarketCatalog.brand(for: "deutschebank")?.id == "deutschebank")
     }
 
     @Test("SupermarketCatalog.brand matches bank names case-insensitive")
@@ -209,16 +211,18 @@ struct HogariaTests {
         #expect(SupermarketCatalog.brand(for: "Revolut")?.name == "Revolut")
     }
 
-    @Test("SupermarketCatalog.brands(for: \"bancos\") returns all 15 bank brands")
+    @Test("SupermarketCatalog.brands(for: \"bancos\") returns all 16 bank brands")
     func banksCategory() {
         let bancos = SupermarketCatalog.brands(for: "bancos")
-        #expect(bancos.count == 15)
+        #expect(bancos.count == 16)
     }
 
     @Test("SupermarketCatalog.brands(for: \"suscripciones\") returns subscription brands")
     func subscriptionBrandsCategory() {
         let suscripciones = SupermarketCatalog.brands(for: "suscripciones")
-        #expect(suscripciones.count == 12)
+        #expect(suscripciones.count == 14)
+        #expect(SupermarketCatalog.brand(for: "gemini")?.id == "gemini")
+        #expect(SupermarketCatalog.brand(for: "claude")?.id == "claude")
 
         let netflix = SupermarketCatalog.brand(for: "netflix")
         #expect(netflix?.id == "netflix")
@@ -252,13 +256,13 @@ struct HogariaTests {
     @Test("SupermarketCatalog.brands(for: \"hipoteca\") returns bank brands")
     func hipotecaCategory() {
         let hipotecas = SupermarketCatalog.brands(for: "hipoteca")
-        #expect(hipotecas.count == 15)
+        #expect(hipotecas.count == 16)
     }
 
     @Test("SupermarketCatalog.brands(for: \"prestamo\") returns bank brands")
     func prestamoCategory() {
         let prestamos = SupermarketCatalog.brands(for: "prestamo")
-        #expect(prestamos.count == 15)
+        #expect(prestamos.count == 16)
     }
 
     @Test("SummaryTotals decodes without common/personal fields (backward compat)")
@@ -382,5 +386,68 @@ struct HogariaTests {
         let personalOnly = AnalyticsBuilder.build(fixed: [], expenses: expenses, scopeFilter: .personal)
         #expect(personalOnly.count == 1)
         #expect(personalOnly.first?.total == 14.0)
+    }
+
+    @Test("Annual fixed expense stores billingMonth and computes nextBillingDate in that month")
+    @MainActor
+    func annualFixedExpenseUsesBillingMonthAndDay() async throws {
+        let store = HouseStore()
+        store.lists = [
+            ExpenseList(id: 1, name: "Casa", kind: "casa", ownerId: 1, ownerName: "Local", inviteCode: "", role: "owner", members: nil)
+        ]
+        store.selectedListId = 1
+        let annual = CreateFixedExpensePayload(
+            listId: store.activeList?.id ?? 1,
+            name: "Amazon Prime",
+            category: "suscripciones",
+            amount: 49.90,
+            billingDay: 18,
+            billingMonth: 5,
+            frequency: "annual",
+            memberId: nil,
+            isShared: true,
+            isLoan: false,
+            startDate: nil,
+            endDate: nil,
+            totalAmount: nil,
+            bank: "amazonprime"
+        )
+        #expect(await store.addFixedExpense(annual))
+        let saved = try #require(store.fixedExpenses.first(where: { $0.name == "Amazon Prime" }))
+        #expect(saved.billingMonth == 5)
+        #expect(saved.billingDay == 18)
+        #expect(abs(saved.monthlyEquivalent - (49.90 / 12.0)) < 0.001)
+        #expect(saved.nextBillingDate.hasSuffix("-05-18"))
+        #expect(saved.daysUntil >= 0)
+    }
+
+    @Test("Fixed and variable expenses persist and update notes")
+    @MainActor
+    func fixedAndVariableNotesPersistAndUpdate() async throws {
+        let store = HouseStore()
+        store.lists = [
+            ExpenseList(id: 1, name: "Casa", kind: "casa", ownerId: 1, ownerName: "Local", inviteCode: "", role: "owner", members: nil)
+        ]
+        store.selectedListId = 1
+
+        let fixed = CreateFixedExpensePayload(
+            listId: 1, name: "Claude", category: "suscripciones", amount: 21.78,
+            billingDay: 12, billingMonth: nil, frequency: "monthly",
+            memberId: nil, isShared: false, isLoan: false,
+            startDate: nil, endDate: nil, totalAmount: nil, bank: "claude",
+            notes: "Plan Pro mensual"
+        )
+        #expect(await store.addFixedExpense(fixed))
+        let savedFixed = try #require(store.fixedExpenses.first(where: { $0.name == "Claude" }))
+        #expect(savedFixed.notes == "Plan Pro mensual")
+
+        let variable = CreateVariableExpensePayload(
+            listId: 1, title: "Mercadona", amount: 64.20, category: "supermercado",
+            date: "2026-12-27", merchant: "mercadona", memberId: nil, isShared: true,
+            notes: "Compra semanal y navidad"
+        )
+        #expect(await store.addExpense(variable))
+        let savedVar = try #require(store.expenses.first(where: { $0.title == "Mercadona" }))
+        #expect(savedVar.notes == "Compra semanal y navidad")
     }
 }

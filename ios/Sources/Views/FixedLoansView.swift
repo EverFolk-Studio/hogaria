@@ -70,6 +70,12 @@ struct FixedLoansView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(loan.name).font(.headline)
                                         ExpenseTypeBadge(isShared: loan.isShared)
+                                        if let notes = loan.notes, !notes.isEmpty {
+                                            Label(notes, systemImage: "note.text")
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(2)
+                                        }
                                     }
                                     Spacer()
                                     Text(AppFormatters.formatEUR(loan.amount) + "/mes")
@@ -114,9 +120,15 @@ struct FixedLoansView: View {
                                             Text(bill.name).font(.body.weight(.medium))
                                             ExpenseTypeBadge(isShared: bill.isShared)
                                         }
-                                        Text("Indefinido · \(AppFormatters.frequencyLabel(bill.frequency)) · Día \(bill.billingDay)")
+                                        Text(billScheduleSubtitle(bill))
                                             .font(.caption)
                                             .foregroundStyle(.secondary)
+                                        if let notes = bill.notes, !notes.isEmpty {
+                                            Label(notes, systemImage: "note.text")
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(2)
+                                        }
                                     }
                                     Spacer()
                                     Text(AppFormatters.formatEUR(bill.amount))
@@ -164,6 +176,15 @@ struct FixedLoansView: View {
             }
         }
     }
+
+    private func billScheduleSubtitle(_ bill: FixedExpense) -> String {
+        let freq = AppFormatters.frequencyLabel(bill.frequency)
+        if bill.frequency != "monthly", let month = bill.billingMonth, (1...12).contains(month) {
+            let monthNames = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
+            return "Indefinido · \(freq) · \(bill.billingDay) \(monthNames[month - 1])"
+        }
+        return "Indefinido · \(freq) · Día \(bill.billingDay)"
+    }
 }
 
 private struct ScopeSummaryPill: View {
@@ -198,6 +219,7 @@ private struct FixedExpenseFormSheet: View {
     @State private var amountText: String
     @State private var category: String
     @State private var billingDay: Int
+    @State private var billingMonth: Int
     @State private var frequency: String
     @State private var isShared: Bool
     @State private var isLoan: Bool
@@ -205,8 +227,13 @@ private struct FixedExpenseFormSheet: View {
     @State private var totalAmountText: String
     @State private var isSaving = false
     @State private var bank: String?
+    @State private var notes: String
 
     private let categories = ["hipoteca", "prestamo", "suministros", "seguros", "suscripciones", "otros"]
+    private static let monthNames = [
+        "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+        "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
+    ]
 
     init(editing: FixedExpense?, onSaved: @escaping () -> Void) {
         self.editing = editing
@@ -215,10 +242,12 @@ private struct FixedExpenseFormSheet: View {
         _amountText = State(initialValue: editing.map { String(format: "%.2f", $0.amount) } ?? "")
         _category = State(initialValue: editing?.category ?? "suministros")
         _billingDay = State(initialValue: editing?.billingDay ?? 5)
+        _billingMonth = State(initialValue: editing?.billingMonth ?? Calendar.current.component(.month, from: Date()))
         _frequency = State(initialValue: editing?.frequency ?? "monthly")
         _isShared = State(initialValue: editing?.isShared ?? true)
         _isLoan = State(initialValue: editing?.isLoan ?? false)
         _bank = State(initialValue: editing?.bank)
+        _notes = State(initialValue: editing?.notes ?? "")
         let parsedEnd: Date? = editing?.endDate.flatMap { iso in
             let f = DateFormatter()
             f.dateFormat = "yyyy-MM-dd"
@@ -264,13 +293,20 @@ private struct FixedExpenseFormSheet: View {
                             }
                         }
                     }
-                    Stepper("Día de cobro: \(billingDay)", value: $billingDay, in: 1...31)
                     Picker("Frecuencia", selection: $frequency) {
                         Text("Mensual").tag("monthly")
                         Text("Bimestral").tag("bimonthly")
                         Text("Trimestral").tag("quarterly")
                         Text("Semestral").tag("semiannual")
                         Text("Anual").tag("annual")
+                    }
+                    Stepper("Día de cobro: \(billingDay)", value: $billingDay, in: 1...31)
+                    if frequency != "monthly" {
+                        Picker(frequency == "annual" ? "Mes de cobro" : "Mes de referencia", selection: $billingMonth) {
+                            ForEach(1...12, id: \.self) { month in
+                                Text(Self.monthNames[month - 1]).tag(month)
+                            }
+                        }
                     }
                 }
 
@@ -295,6 +331,11 @@ private struct FixedExpenseFormSheet: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                }
+
+                Section("Notas") {
+                    TextField("Añadir nota (opcional)", text: $notes, axis: .vertical)
+                        .lineLimit(2...4)
                 }
 
                 if isLoan || category == "hipoteca" || category == "prestamo" || category == "suministros" || category == "suscripciones" {
@@ -351,12 +392,14 @@ private struct FixedExpenseFormSheet: View {
         defer { isSaving = false }
 
         let totalAmount = Double(totalAmountText.replacingOccurrences(of: ",", with: "."))
+        let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let payload = CreateFixedExpensePayload(
             listId: listId,
             name: name.trimmingCharacters(in: .whitespaces),
             category: category,
             amount: amount,
             billingDay: billingDay,
+            billingMonth: frequency == "monthly" ? nil : billingMonth,
             frequency: frequency,
             memberId: editing?.memberId,
             isShared: isShared,
@@ -364,7 +407,8 @@ private struct FixedExpenseFormSheet: View {
             startDate: isLoan ? (editing?.startDate ?? AppFormatters.isoDateString(from: Date())) : nil,
             endDate: isLoan ? AppFormatters.isoDateString(from: endDate) : nil,
             totalAmount: isLoan ? totalAmount : nil,
-            bank: bank
+            bank: bank,
+            notes: trimmedNotes.isEmpty ? nil : trimmedNotes
         )
 
         let success: Bool

@@ -27,6 +27,7 @@ struct StoredFixedExpense: Codable, Sendable {
     var category: String
     var amount: Double
     var billingDay: Int
+    var billingMonth: Int? = nil
     var frequency: String
     var memberId: Int?
     var isShared: Bool

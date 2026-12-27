@@ -70,6 +70,12 @@ struct ExpensesView: View {
                                     Text("\(AppFormatters.categoryLabel(item.category)) · \(AppFormatters.displayDate(item.date))")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
+                                    if let notes = item.notes, !notes.isEmpty {
+                                        Label(notes, systemImage: "note.text")
+                                            .font(.caption2)
+                                            .foregroundStyle(.secondary)
+                                            .lineLimit(2)
+                                    }
                                 }
                                 Spacer()
                                 Text(AppFormatters.formatEUR(item.amount))
@@ -152,6 +158,7 @@ private struct ExpenseFormSheet: View {
     @State private var date: Date
     @State private var isShared: Bool
     @State private var merchant: String?
+    @State private var notes: String
     @State private var isSaving = false
 
     private let categories = ["supermercado", "hogar", "restaurantes", "transporte", "salud", "otros"]
@@ -170,6 +177,7 @@ private struct ExpenseFormSheet: View {
         }
         _date = State(initialValue: parsedDate ?? Date())
         _isShared = State(initialValue: editing?.isShared ?? true)
+        _notes = State(initialValue: editing?.notes ?? "")
     }
 
     var body: some View {
@@ -189,6 +197,10 @@ private struct ExpenseFormSheet: View {
                     }
                 }
                 DatePicker("Fecha", selection: $date, displayedComponents: .date)
+                Section("Notas") {
+                    TextField("Añadir nota (opcional)", text: $notes, axis: .vertical)
+                        .lineLimit(2...4)
+                }
                 
                 let catalogBrands = SupermarketCatalog.brands(for: category)
                 if !catalogBrands.isEmpty {
@@ -241,6 +253,7 @@ private struct ExpenseFormSheet: View {
         isSaving = true
         defer { isSaving = false }
 
+        let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let payload = CreateVariableExpensePayload(
             listId: listId,
             title: title.trimmingCharacters(in: .whitespaces),
@@ -249,7 +262,8 @@ private struct ExpenseFormSheet: View {
             date: AppFormatters.isoDateString(from: date),
             merchant: merchant,
             memberId: editing?.memberId,
-            isShared: isShared
+            isShared: isShared,
+            notes: trimmedNotes.isEmpty ? nil : trimmedNotes
         )
 
         let success: Bool

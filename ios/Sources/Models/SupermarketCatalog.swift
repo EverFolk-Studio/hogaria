@@ -62,6 +62,7 @@ enum SupermarketCatalog {
         SupermarketBrand(id: "revolut", name: "Revolut", domain: "revolut.com", initials: "R", colorHex: "0075EB", category: "bancos"),
         SupermarketBrand(id: "n26", name: "N26", domain: "n26.com", initials: "N26", colorHex: "36A18B", category: "bancos"),
         SupermarketBrand(id: "unicaja", name: "Unicaja", domain: "unicajabanco.es", initials: "UC", colorHex: "008542", category: "bancos"),
+        SupermarketBrand(id: "deutschebank", name: "Deutsche Bank", domain: "db.com", initials: "DB", colorHex: "0018A8", category: "bancos"),
     ]
 
     static let subscriptionBrands: [SupermarketBrand] = [
@@ -77,6 +78,8 @@ enum SupermarketCatalog {
     SupermarketBrand(id: "psplus", name: "PlayStation Plus", domain: "playstation.com", initials: "PS", colorHex: "003791", category: "suscripciones"),
     SupermarketBrand(id: "gamepass", name: "Xbox Game Pass", domain: "xbox.com", initials: "GP", colorHex: "107C10", category: "suscripciones"),
     SupermarketBrand(id: "chatgpt", name: "ChatGPT Plus", domain: "chatgpt.com", initials: "AI", colorHex: "10A37F", category: "suscripciones"),
+    SupermarketBrand(id: "gemini", name: "Gemini", domain: "gemini.google.com", initials: "GM", colorHex: "4285F4", category: "suscripciones"),
+    SupermarketBrand(id: "claude", name: "Claude", domain: "claude.ai", initials: "CL", colorHex: "D97757", category: "suscripciones"),
 ]
 
     static let utilityBrands: [SupermarketBrand] = [
