@@ -12,6 +12,7 @@ struct FixedLoansView: View {
     @State private var editingExpense: FixedExpense?
     @State private var feedbackCount = 0
     @State private var selectedFilter: ExpenseScopeFilter = .all
+    @State private var searchText = ""
 
     private var commonMonthlyTotal: Double {
         store.fixedExpenses.filter(\.isShared).reduce(0) { $0 + $1.monthlyEquivalent }
@@ -22,10 +23,19 @@ struct FixedLoansView: View {
     }
 
     private var filteredFixed: [FixedExpense] {
+        let base: [FixedExpense]
         switch selectedFilter {
-        case .all: return store.fixedExpenses
-        case .common: return store.fixedExpenses.filter(\.isShared)
-        case .personal: return store.fixedExpenses.filter { !$0.isShared }
+        case .all: base = store.fixedExpenses
+        case .common: base = store.fixedExpenses.filter(\.isShared)
+        case .personal: base = store.fixedExpenses.filter { !$0.isShared }
+        }
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return base }
+        return base.filter { item in
+            item.name.localizedStandardContains(q) ||
+            (item.bank?.localizedStandardContains(q) ?? false) ||
+            AppFormatters.categoryLabel(item.category).localizedStandardContains(q) ||
+            (item.notes?.localizedStandardContains(q) ?? false)
         }
     }
 
@@ -155,6 +165,7 @@ struct FixedLoansView: View {
                 }
             }
             .navigationTitle("Fijos y Préstamos")
+            .searchable(text: $searchText, prompt: "Buscar por nombre, banco o nota")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -229,7 +240,7 @@ private struct FixedExpenseFormSheet: View {
     @State private var bank: String?
     @State private var notes: String
 
-    private let categories = ["hipoteca", "prestamo", "suministros", "seguros", "suscripciones", "otros"]
+    private let categories = ["hipoteca", "prestamo", "suministros", "telecom", "seguros", "suscripciones", "otros"]
     private static let monthNames = [
         "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
         "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"
@@ -291,6 +302,11 @@ private struct FixedExpenseFormSheet: View {
                             if !utils.contains(bank ?? "") {
                                 bank = nil
                             }
+                        } else if newCat == "telecom" {
+                            let telcos = SupermarketCatalog.telecomBrands.map { $0.id }
+                            if !telcos.contains(bank ?? "") {
+                                bank = nil
+                            }
                         }
                     }
                     Picker("Frecuencia", selection: $frequency) {
@@ -338,13 +354,19 @@ private struct FixedExpenseFormSheet: View {
                         .lineLimit(2...4)
                 }
 
-                if isLoan || category == "hipoteca" || category == "prestamo" || category == "suministros" || category == "suscripciones" {
-                    let sectionTitle = category == "suscripciones"
-                        ? "Suscripción"
-                        : (category == "suministros" ? "Compañía / Suministro" : "Banco / Entidad")
-                    let availableBrands = category == "suscripciones"
-                        ? SupermarketCatalog.subscriptionBrands
-                        : (category == "suministros" ? SupermarketCatalog.utilityBrands : SupermarketCatalog.bankBrands)
+                if isLoan || category == "hipoteca" || category == "prestamo" || category == "suministros" || category == "telecom" || category == "suscripciones" {
+                    let sectionTitle: String = switch category {
+                    case "suscripciones": "Suscripción"
+                    case "suministros": "Compañía / Suministro"
+                    case "telecom": "Operador / Compañía"
+                    default: "Banco / Entidad"
+                    }
+                    let availableBrands: [SupermarketBrand] = switch category {
+                    case "suscripciones": SupermarketCatalog.subscriptionBrands
+                    case "suministros": SupermarketCatalog.utilityBrands
+                    case "telecom": SupermarketCatalog.telecomBrands
+                    default: SupermarketCatalog.bankBrands
+                    }
 
                     Section(sectionTitle) {
                         BrandPickerStrip(

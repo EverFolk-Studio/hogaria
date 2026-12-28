@@ -97,7 +97,22 @@ enum SupermarketCatalog {
     SupermarketBrand(id: "factorenergia", name: "Factor Energía", domain: "factorenergia.com", initials: "FE", colorHex: "008751", category: "suministros"),
 ]
 
-static let allBrands: [SupermarketBrand] = brands + restaurantBrands + bankBrands + subscriptionBrands + utilityBrands
+    static let telecomBrands: [SupermarketBrand] = [
+        SupermarketBrand(id: "movistar", name: "Movistar", domain: "movistar.es", initials: "MV", colorHex: "019DF4", category: "telecom"),
+        SupermarketBrand(id: "orange", name: "Orange", domain: "orange.es", initials: "OR", colorHex: "FF7900", category: "telecom"),
+        SupermarketBrand(id: "vodafone", name: "Vodafone", domain: "vodafone.es", initials: "VF", colorHex: "E60000", category: "telecom"),
+        SupermarketBrand(id: "digi", name: "DIGI", domain: "digimobil.es", initials: "DG", colorHex: "0072CE", category: "telecom"),
+        SupermarketBrand(id: "o2", name: "O2", domain: "o2online.es", initials: "O2", colorHex: "0019A5", category: "telecom"),
+        SupermarketBrand(id: "pepephone", name: "Pepephone", domain: "pepephone.com", initials: "PP", colorHex: "E6001E", category: "telecom"),
+        SupermarketBrand(id: "lowi", name: "Lowi", domain: "lowi.es", initials: "LW", colorHex: "00A99D", category: "telecom"),
+        SupermarketBrand(id: "masmovil", name: "MásMóvil", domain: "masmovil.es", initials: "MM", colorHex: "FFD100", category: "telecom"),
+        SupermarketBrand(id: "yoigo", name: "Yoigo", domain: "yoigo.com", initials: "YG", colorHex: "FF0066", category: "telecom"),
+        SupermarketBrand(id: "jazztel", name: "Jazztel", domain: "jazztel.com", initials: "JZ", colorHex: "0099FF", category: "telecom"),
+        SupermarketBrand(id: "simyo", name: "Simyo", domain: "simyo.es", initials: "SY", colorHex: "FF6600", category: "telecom"),
+        SupermarketBrand(id: "finetwork", name: "Finetwork", domain: "finetwork.com", initials: "FN", colorHex: "5A2D82", category: "telecom"),
+    ]
+
+static let allBrands: [SupermarketBrand] = brands + restaurantBrands + bankBrands + subscriptionBrands + utilityBrands + telecomBrands
 
     static func brands(for category: String) -> [SupermarketBrand] {
         if category == "hipoteca" || category == "prestamo" || category == "bancos" {
@@ -105,6 +120,9 @@ static let allBrands: [SupermarketBrand] = brands + restaurantBrands + bankBrand
         }
         if category == "suscripciones" {
             return subscriptionBrands
+        }
+        if category == "telecom" {
+            return telecomBrands
         }
         return allBrands.filter { $0.category == category }
     }

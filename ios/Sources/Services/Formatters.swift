@@ -38,6 +38,7 @@ enum AppFormatters {
         case "hipoteca": return "Hipoteca"
         case "prestamo": return "Préstamo"
         case "suministros": return "Suministros"
+        case "telecom": return "Móvil / Internet"
         case "seguros": return "Seguros"
         case "suscripciones": return "Suscripciones"
         case "supermercado": return "Supermercado"

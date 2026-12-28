@@ -11,6 +11,10 @@ struct DashboardView: View {
         Array(store.expenses.prefix(5))
     }
 
+    private var previousVariableTotal: Double {
+        store.previousMonthExpenses.reduce(0) { $0 + $1.amount }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -34,6 +38,20 @@ struct DashboardView: View {
                                     .padding(.vertical, 5)
                                     .background(.white.opacity(0.2), in: Capsule())
                                 Spacer()
+                                if previousVariableTotal > 0,
+                                   let delta = HouseStore.percentDelta(
+                                       current: summary.totals.spent,
+                                       previous: summary.totals.fixed + previousVariableTotal
+                                   ) {
+                                    Label(
+                                        delta >= 0 ? "+\(delta)% vs mes ant." : "\(delta)% vs mes ant.",
+                                        systemImage: delta >= 0 ? "arrow.up.right" : "arrow.down.right"
+                                    )
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 4)
+                                    .background(.white.opacity(0.2), in: Capsule())
+                                }
                             }
 
                             VStack(alignment: .leading, spacing: 4) {

@@ -450,4 +450,28 @@ struct HogariaTests {
         let savedVar = try #require(store.expenses.first(where: { $0.title == "Mercadona" }))
         #expect(savedVar.notes == "Compra semanal y navidad")
     }
+
+    @Test("SupermarketCatalog.brands(for: \"telecom\") returns 12 Spanish telecom carriers")
+    func telecomCategoryHasMainSpanishCarriers() {
+        let carriers = SupermarketCatalog.brands(for: "telecom")
+        #expect(carriers.count == 12)
+        let ids = Set(carriers.map(\.id))
+        #expect(ids.contains("movistar"))
+        #expect(ids.contains("orange"))
+        #expect(ids.contains("vodafone"))
+        #expect(ids.contains("digi"))
+        #expect(ids.contains("o2"))
+        #expect(ids.contains("pepephone"))
+        #expect(SupermarketCatalog.brand(for: "DIGI")?.id == "digi")
+    }
+
+    @Test("Previous month string and percent delta compute accurately")
+    @MainActor
+    func previousMonthAndPercentDelta() {
+        #expect(HouseStore.previousMonthString(from: "2026-12") == "2026-11")
+        #expect(HouseStore.previousMonthString(from: "2026-01") == "2025-12")
+        #expect(HouseStore.percentDelta(current: 120, previous: 100) == 20)
+        #expect(HouseStore.percentDelta(current: 85, previous: 100) == -15)
+        #expect(HouseStore.percentDelta(current: 100, previous: 0) == nil)
+    }
 }

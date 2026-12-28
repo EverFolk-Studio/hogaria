@@ -4,6 +4,8 @@ struct SettingsView: View {
     @Environment(HouseStore.self) private var store
     @State private var showingAddIncome = false
     @State private var showingDeleteConfirm = false
+    @State private var remindersEnabled = NotificationService.isEnabled
+    @State private var reminderDaysBefore = NotificationService.daysBefore
 
     var body: some View {
         @Bindable var bindableStore = store
@@ -41,6 +43,32 @@ struct SettingsView: View {
                     LabeledContent("Modo", value: "100 % Local + iCloud")
                     Button("Borrar todos los datos locales", role: .destructive) {
                         showingDeleteConfirm = true
+                    }
+                }
+
+                Section("Recordatorios de cobro") {
+                    Toggle("Avisar antes de cada cobro", isOn: $remindersEnabled)
+                        .onChange(of: remindersEnabled) { _, newValue in
+                            Task {
+                                let granted = await NotificationService.setEnabled(newValue, expenses: store.fixedExpenses)
+                                if newValue && !granted {
+                                    remindersEnabled = false
+                                }
+                            }
+                        }
+                    if remindersEnabled {
+                        Picker("Antelación", selection: $reminderDaysBefore) {
+                            Text("1 día antes").tag(1)
+                            Text("2 días antes").tag(2)
+                            Text("3 días antes").tag(3)
+                        }
+                        .onChange(of: reminderDaysBefore) { _, newDays in
+                            UserDefaults.standard.set(newDays, forKey: NotificationService.daysBeforeKey)
+                            Task { await NotificationService.rescheduleIfEnabled(expenses: store.fixedExpenses) }
+                        }
+                        Text("Notificación local a las 09:30 antes de cada recibo o suscripción.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
 

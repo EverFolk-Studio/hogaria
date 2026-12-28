@@ -87,14 +87,22 @@ enum AnalyticsBuilder {
 struct CategoriesAnalyticsView: View {
     @Environment(HouseStore.self) private var store
     @State private var scopeFilter: AnalyticsScopeFilter = .all
-    @State private var expandedCategories: Set<String> = ["restaurantes", "supermercado", "suministros", "suscripciones", "hipoteca", "prestamo"]
+    @State private var expandedCategories: Set<String> = ["restaurantes", "supermercado", "suministros", "telecom", "suscripciones", "hipoteca", "prestamo"]
 
     private var breakdowns: [CategoryBreakdown] {
         AnalyticsBuilder.build(fixed: store.fixedExpenses, expenses: store.expenses, scopeFilter: scopeFilter)
     }
 
+    private var previousBreakdowns: [CategoryBreakdown] {
+        AnalyticsBuilder.build(fixed: store.fixedExpenses, expenses: store.previousMonthExpenses, scopeFilter: scopeFilter)
+    }
+
     private var grandTotal: Double {
         breakdowns.reduce(0) { $0 + $1.total }
+    }
+
+    private var previousGrandTotal: Double {
+        previousBreakdowns.reduce(0) { $0 + $1.total }
     }
 
     var body: some View {
@@ -115,6 +123,14 @@ struct CategoriesAnalyticsView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.white.opacity(0.85))
                             Spacer()
+                            if !store.previousMonthExpenses.isEmpty,
+                               let delta = HouseStore.percentDelta(current: grandTotal, previous: previousGrandTotal) {
+                                Text(delta >= 0 ? "+\(delta)% vs mes ant." : "\(delta)% vs mes ant.")
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(.white.opacity(0.2), in: Capsule())
+                            }
                             Text(store.selectedMonth)
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 8)
@@ -153,9 +169,13 @@ struct CategoriesAnalyticsView: View {
                         .padding(.top, 20)
                     } else {
                         ForEach(breakdowns) { cat in
+                            let prevCatTotal = store.previousMonthExpenses.isEmpty
+                                ? nil
+                                : previousBreakdowns.first(where: { $0.category == cat.category })?.total
                             CategoryBreakdownCard(
                                 category: cat,
                                 grandTotal: grandTotal,
+                                previousTotal: prevCatTotal,
                                 color: categoryColor(cat.category),
                                 icon: categoryIcon(cat.category),
                                 isExpanded: Binding(
@@ -204,6 +224,7 @@ struct CategoriesAnalyticsView: View {
         case "hipoteca": return .cyan
         case "prestamo": return .indigo
         case "suministros": return .yellow
+        case "telecom": return .cyan
         case "suscripciones": return .purple
         case "supermercado": return .green
         case "restaurantes": return .orange
@@ -220,6 +241,7 @@ struct CategoriesAnalyticsView: View {
         case "hipoteca": return "house.fill"
         case "prestamo": return "banknote.fill"
         case "suministros": return "bolt.fill"
+        case "telecom": return "antenna.radiowaves.left.and.right"
         case "suscripciones": return "play.tv.fill"
         case "supermercado": return "cart.fill"
         case "restaurantes": return "fork.knife"
@@ -235,6 +257,7 @@ struct CategoriesAnalyticsView: View {
 private struct CategoryBreakdownCard: View {
     let category: CategoryBreakdown
     let grandTotal: Double
+    let previousTotal: Double?
     let color: Color
     let icon: String
     @Binding var isExpanded: Bool
@@ -242,6 +265,11 @@ private struct CategoryBreakdownCard: View {
     private var percentage: Int {
         guard grandTotal > 0 else { return 0 }
         return Int((category.total / grandTotal * 100).rounded())
+    }
+
+    private var monthDelta: Int? {
+        guard let previousTotal else { return nil }
+        return HouseStore.percentDelta(current: category.total, previous: previousTotal)
     }
 
     var body: some View {
@@ -299,9 +327,16 @@ private struct CategoryBreakdownCard: View {
                         Text(AppFormatters.categoryLabel(category.category))
                             .font(.headline)
                             .foregroundStyle(.primary)
-                        Text("\(percentage)% del gasto · \(category.merchants.count) \(category.merchants.count == 1 ? "sitio" : "sitios")")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+                        HStack(spacing: 6) {
+                            Text("\(percentage)% del gasto · \(category.merchants.count) \(category.merchants.count == 1 ? "sitio" : "sitios")")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if let delta = monthDelta {
+                                Text(delta >= 0 ? "+\(delta)%" : "\(delta)%")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(delta > 0 ? .orange : .green)
+                            }
+                        }
                     }
                     Spacer()
                     Text(AppFormatters.formatEUR(category.total))

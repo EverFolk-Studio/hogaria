@@ -12,6 +12,7 @@ struct ExpensesView: View {
     @State private var editingExpense: VariableExpense?
     @State private var feedbackCount = 0
     @State private var selectedFilter: PurchaseScopeFilter = .all
+    @State private var searchText = ""
 
     private var commonTotal: Double {
         store.expenses.filter(\.isShared).reduce(0) { $0 + $1.amount }
@@ -22,10 +23,19 @@ struct ExpensesView: View {
     }
 
     private var filteredExpenses: [VariableExpense] {
+        let base: [VariableExpense]
         switch selectedFilter {
-        case .all: return store.expenses
-        case .common: return store.expenses.filter(\.isShared)
-        case .personal: return store.expenses.filter { !$0.isShared }
+        case .all: base = store.expenses
+        case .common: base = store.expenses.filter(\.isShared)
+        case .personal: base = store.expenses.filter { !$0.isShared }
+        }
+        let q = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return base }
+        return base.filter { item in
+            item.title.localizedStandardContains(q) ||
+            (item.merchant?.localizedStandardContains(q) ?? false) ||
+            AppFormatters.categoryLabel(item.category).localizedStandardContains(q) ||
+            (item.notes?.localizedStandardContains(q) ?? false)
         }
     }
 
@@ -101,6 +111,7 @@ struct ExpensesView: View {
                 }
             }
             .navigationTitle("Compras")
+            .searchable(text: $searchText, prompt: "Buscar por nombre, tienda o nota")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

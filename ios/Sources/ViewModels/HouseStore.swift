@@ -21,6 +21,7 @@ final class HouseStore {
     var summary: MonthlySummary?
     var fixedExpenses: [FixedExpense] = []
     var expenses: [VariableExpense] = []
+    var previousMonthExpenses: [VariableExpense] = []
     var incomes: [Income] = []
     var isLoading = false
     var errorMessage: String?
@@ -268,6 +269,22 @@ final class HouseStore {
                     notes: $0.notes
                 )
             }
+        let prevMonth = Self.previousMonthString(from: selectedMonth)
+        let listPrevExpenses = sourceExpenses
+            .filter { $0.listId == listId && $0.date.hasPrefix(prevMonth) }
+            .map {
+                VariableExpense(
+                    id: $0.id,
+                    title: $0.title,
+                    amount: $0.amount,
+                    category: $0.category,
+                    date: $0.date,
+                    merchant: $0.merchant,
+                    memberId: $0.memberId,
+                    isShared: $0.isShared,
+                    notes: $0.notes
+                )
+            }
         let listIncomes = sourceIncomes
             .filter { $0.listId == listId && ($0.isRecurring || $0.month == selectedMonth) }
             .map {
@@ -283,7 +300,9 @@ final class HouseStore {
 
         fixedExpenses = listFixed
         expenses = listExpenses
+        previousMonthExpenses = listPrevExpenses
         incomes = listIncomes
+        await NotificationService.rescheduleIfEnabled(expenses: listFixed)
 
         let totalIncome = listIncomes.reduce(0) { $0 + $1.amount }
         let commonFixed = listFixed.filter { $0.isShared }.reduce(0) { $0 + $1.monthlyEquivalent }
@@ -463,6 +482,22 @@ final class HouseStore {
     }
 
     // MARK: - Local Calculations
+
+    static func previousMonthString(from month: String) -> String {
+        let parts = month.split(separator: "-")
+        guard parts.count == 2, let y = Int(parts[0]), let m = Int(parts[1]) else {
+            return month
+        }
+        if m <= 1 {
+            return String(format: "%04d-12", y - 1)
+        }
+        return String(format: "%04d-%02d", y, m - 1)
+    }
+
+    static func percentDelta(current: Double, previous: Double) -> Int? {
+        guard previous > 0 else { return nil }
+        return Int(((current - previous) / previous * 100.0).rounded())
+    }
 
     private func makeFixedExpense(_ s: StoredFixedExpense) -> FixedExpense {
         let divisor: Double
